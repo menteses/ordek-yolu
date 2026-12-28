@@ -1,8 +1,15 @@
 # Duckstream — Gölet Bulmacası
 
-Aynı renkteki ördek ile havuzu su yoluyla birleştirdiğin bulmaca. 4x4'ten 7x7'ye 20 bölüm.
+Aynı renkteki ördek ile havuzu su yoluyla birleştirdiğin bulmaca. 4x4'ten 7x7'ye, beş dünyada 140 bölüm ve her gün yeni bir bulmaca. Türkçe ve İngilizce.
 
-`index.html` dosyasını tarayıcıda aç, kurulum gerekmez.
+Oynamak için klasörü bir web sunucusundan aç (örnek: `python3 -m http.server`) ya da GitHub Pages'i etkinleştir. `index.html` dosyasını doğrudan açmak da çalışır; yalnızca telefona kurma ve çevrimdışı kullanım `https` ister.
+
+## Özellikler
+
+- Dünyalar: Çayır, Dere, Göl, Bataklık, Şelale
+- Günlük bulmaca (300 tahtalık havuz), gün serisi ve paylaşma
+- Ayarlar: ses, müzik, titreşim, dil, ilerlemeyi silme
+- Telefona ana ekran uygulaması olarak kurulur, çevrimdışı çalışır (`sw.js`)
 
 ## Kurallar
 
@@ -13,7 +20,16 @@ Aynı renkteki ördek ile havuzu su yoluyla birleştirdiğin bulmaca. 4x4'ten 7x
 
 ## Bölüm üretmek
 
-`node gen.js` tek çözümlü bölümler üretip `levels.json` dosyasına yazar. Çıktıyı `game.js` içindeki `LEVELS` dizisine yapıştır. Boyut, renk ve kaya sayısı `gen.js` içindeki `plan` dizisinde.
+```
+g++ -O3 -march=native -o gen tools/gen.cpp
+./gen <kenar> <renk> <kaya> <adet> <tohum>
+```
+
+Her satırda çözücünün gezdiği düğüm sayısı (zorluk ölçüsü) ve tek çözümlü bölüm yazar. Bölümleri `levels.js` sonuna ekle; kayıtlar sıraya bağlıdır. Yeni bölüm eklersen `WORLDS` dizisini de güncelle.
+
+## Dosyalar
+
+`game.js` oyun ve ekranlar, `levels.js` bölümler, `i18n.js` metinler, `fx.js` ses ve konfeti, `assets/game.css` stiller.
 
 ## Görsel tasarım
 

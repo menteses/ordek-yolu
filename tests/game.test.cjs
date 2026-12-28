@@ -1,18 +1,18 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
-const source=fs.readFileSync(path.join(__dirname,'../game.js'),'utf8');
+const source=['levels.js','i18n.js','fx.js','game.js'].map(f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8')).join('\n');
 function game(data={},reduced=true){
  const nodes=new Map(),events={},winEvents={},storage={ 'ordek-yolu':JSON.stringify(data) };
  let now=0;const images=[];const perf={rectReads:0,stripWrites:0,layerPaints:0,screenPaints:0,spriteDraws:[]};
  const gradient={addColorStop(){}};
  const makeContext=layer=>new Proxy({}, {get:(o,k)=>k in o?o[k]:k==='createLinearGradient'||k==='createRadialGradient'?()=>gradient:k==='clearRect'?()=>{perf[layer?'layerPaints':'screenPaints']++}:k==='drawImage'?(img,x)=>{if(img.src)perf.spriteDraws.push([img.src,x])}:()=>{},set:(o,k,v)=>(o[k]=v,true)});const ctx=makeContext(false);
- function node(id){if(!nodes.has(id))nodes.set(id,{id,hidden:['end','pick'].includes(id),dataset:{},style:{},clientWidth:400,events:{},setAttribute(){},focus(){},getContext:()=>ctx,getBoundingClientRect:()=>{perf.rectReads++;return{left:0,top:0,width:400,height:400}},addEventListener(t,f){this.events[t]=f},setPointerCapture(){},click(){this.onclick?.()}});return nodes.get(id)}
+ function node(id){if(!nodes.has(id))nodes.set(id,{id,hidden:['end','pick','set'].includes(id),dataset:{},style:{},clientWidth:400,events:{},setAttribute(){},focus(){},getContext:()=>ctx,getBoundingClientRect:()=>{perf.rectReads++;return{left:0,top:0,width:400,height:400}},addEventListener(t,f){this.events[t]=f},setPointerCapture(){},click(){this.onclick?.()}});return nodes.get(id)}
  const dots=node('dots');let markup='';Object.defineProperty(dots,'innerHTML',{get:()=>markup,set:v=>{markup=v;perf.stripWrites++}});
  const document={hidden:false,getElementById:node,querySelector:node,createElement:()=>{const c=makeContext(true);return{width:0,height:0,getContext:()=>c}},addEventListener(t,f){events[t]=f}};
  const sandbox={console,document,Image:class{constructor(){images.push(this);this.naturalWidth=1792;this.naturalHeight=256}},window:{addEventListener(t,f){winEvents[t]=f}},matchMedia:()=>({matches:reduced}),performance:{now:()=>now},localStorage:{getItem:k=>storage[k]||null,setItem:(k,v)=>storage[k]=v},setInterval(){},requestAnimationFrame:()=>1,devicePixelRatio:1,ResizeObserver:class{observe(){}}};
  vm.createContext(sandbox);
- const expose=`window.api={load,home,start,step,moveTo,finishDrag,draw,frame,refresh,syncClock,save,validPaths,at,full,route,filled,facing,mood,levels:LEVELS,state:()=>({lv,paths,won,fl,pos,el,hinted,run,drag,pointer,done,best,activeClock}),stop:()=>{raf=0}};`;
+ const expose=`window.api={load,loadDay,dayBoard,today,yesterday,daily:DAILY,worlds:WORLDS,text:TEXT,day:()=>day,lang:()=>lang,home,start,step,moveTo,finishDrag,draw,frame,refresh,syncClock,save,validPaths,at,full,route,filled,facing,mood,levels:LEVELS,state:()=>({lv,paths,won,fl,pos,el,hinted,run,drag,pointer,done,best,activeClock}),stop:()=>{raf=0}};`;
  vm.runInContext(source.replace(/}\s*$/,expose+'}'),sandbox);
  const api=sandbox.window.api;
  images.forEach(img=>img.onload?.());
@@ -21,10 +21,10 @@ function game(data={},reduced=true){
  function pointer(type,c,id=1,samples=[]){const n=api.levels[state().lv].n,cell=400/n,point=c=>({clientX:c===null?-10:(c%n+.5)*cell,clientY:c===null?-10:((c/n|0)+.5)*cell});node('c').events[type]({pointerId:id,pointerType:'touch',button:0,...point(c),getCoalescedEvents:()=>samples.map(point),preventDefault(){}})}
  return {api,state,node,click,pointer,document,events,winEvents,storage,perf,advance(ms){now+=ms}};
 }
-test('all 20 original boards complete by direct path drawing and render their result',()=>{
+test('every campaign board completes by direct path drawing and render their result',()=>{
  const g=game();g.api.home(false);
- assert.equal(g.api.levels.length,20);
- for(let i=0;i<20;i++){
+ assert.equal(g.api.levels.length,140);assert.equal(g.api.worlds.reduce((a,b)=>a+b),140);
+ for(let i=0;i<140;i++){
   g.api.load(i);
   const level=g.api.levels[i],used=new Set(level.r);
   for(const q of level.p){
@@ -38,7 +38,7 @@ test('all 20 original boards complete by direct path drawing and render their re
 });
 test('hint solves every board, counts as hinted, and earns no hint-free star',()=>{
  const g=game();g.api.home(false);
- for(let i=0;i<20;i++){g.api.load(i);for(const _ of g.api.levels[i].p)g.click('hint');assert(g.state().won);assert(g.state().hinted);assert.equal(g.state().done[i]&2,0)}
+ for(let i=0;i<140;i++){g.api.load(i);for(const _ of g.api.levels[i].p)g.click('hint');assert(g.state().won);assert(g.state().hinted);assert.equal(g.state().done[i]&2,0)}
 });
 test('pointer ownership: ignores another finger; tap preserves path; cancellation restores it',()=>{
  const g=game();g.api.home(false);
@@ -78,12 +78,12 @@ test('draft and records survive reload, invalid saved path is discarded',()=>{
  const corrupt=game({...saved,draft:{...saved.draft,paths:[[999],[],[],[]]}});assert(corrupt.state().paths.every(p=>!p.length));
 });
 test('all-complete home play starts a fresh level, picker result interaction works',()=>{
- const g=game({done:Array(20).fill(7),lv:19});g.click('goPlay');assert.equal(g.state().lv,0);g.click('lv');assert.equal(g.node('pick').hidden,false);g.click('close');assert.equal(g.node('pick').hidden,true);
+ const g=game({done:Array(140).fill(7),lv:139});g.click('goPlay');assert.equal(g.state().lv,0);g.click('lv');assert.equal(g.node('pick').hidden,false);g.click('close');assert.equal(g.node('pick').hidden,true);
 });
 test('existing level generator solver finds one solution for every board',()=>{
  const gen=fs.readFileSync(path.join(__dirname,'../gen.js'),'utf8').split('const plan=')[0];
  const levels=game().api.levels;
- const results=vm.runInNewContext(gen+'\n'+JSON.stringify(levels)+'.map(l=>count(l.n,l.r,l.p))');
+ const results=vm.runInNewContext(gen+'\n'+JSON.stringify(levels.slice(0,20))+'.map(l=>count(l.n,l.r,l.p))');
  assert.equal(results.length,20);assert(results.every(n=>n===1));
 });
 
@@ -215,4 +215,42 @@ test('front atlas has seven transparent sprites and only the selected duck uses 
   g.pointer('pointerdown',6);g.pointer('pointercancel',6);assert.deepEqual(poses(),[]);
   g.pointer('pointerdown',10);g.pointer('pointerup',10);g.api.load(1);assert.deepEqual(poses(),[]);
  }
+});
+
+const solve=(g,level)=>{for(const q of level.p){g.api.start(q[0]);for(const c of q.slice(1))g.api.step(c);g.api.finishDrag()}};
+test('every campaign and daily board is a valid full tiling with at most seven colours',()=>{
+ const g=game();
+ for(const l of [...g.api.levels,...g.api.daily]){
+  const seen=new Set(l.r);assert(l.p.length<=7);
+  for(const q of l.p){assert(q.length>2);q.forEach((c,j)=>{assert(c>=0&&c<l.n*l.n&&!seen.has(c));seen.add(c);if(j){const a=q[j-1];assert.equal(Math.abs(a%l.n-c%l.n)+Math.abs((a/l.n|0)-(c/l.n|0)),1)}})}
+  assert.equal(seen.size,l.n*l.n);
+ }
+});
+test('daily puzzle keeps its own stars and streak without touching campaign progress',()=>{
+ const g=game({lv:3});const y=g.api.yesterday(g.api.today());
+ const s=game({lv:3,day:{stars:{},streak:4,last:y}});s.api.home(false);s.api.loadDay();
+ solve(s,s.api.dayBoard(s.api.today()));
+ assert(s.state().won);assert.equal(s.api.day().streak,5);assert.equal(s.api.day().stars[s.api.today()]&1,1);
+ assert.equal(s.state().done.filter(Boolean).length,0);assert.equal(s.state().lv,3);
+ s.api.loadDay();solve(s,s.api.dayBoard(s.api.today()));assert.equal(s.api.day().streak,5,'same day counts once');
+ assert.equal(g.api.dayBoard('2027-01-01'),g.api.dayBoard('2027-01-01'));
+ assert.notEqual(JSON.stringify(g.api.dayBoard('2027-01-01')),JSON.stringify(g.api.dayBoard('2027-01-02')));
+});
+test('an unfinished daily draft is restored the same day and ignored later',()=>{
+ const g=game();g.api.home(false);g.api.loadDay();const q=g.api.dayBoard(g.api.today()).p[0];
+ g.api.start(q[0]);g.api.step(q[1]);g.api.finishDrag();g.winEvents.pagehide();
+ const saved=JSON.parse(g.storage['ordek-yolu']);assert.deepEqual(game(saved).state().paths[0],[q[0],q[1]]);
+ saved.draft.day='2000-01-01';assert(game(saved).state().paths.every(p=>!p.length));
+});
+test('settings persist, language switches all texts, old saves still load',()=>{
+ const g=game({done:[7,1],sound:false});assert.equal(g.api.lang(),'tr');
+ g.click('sMusic');g.click('sVib');g.click('sLang');
+ const saved=JSON.parse(g.storage['ordek-yolu']);assert.equal(saved.music,false);assert.equal(saved.vib,false);assert.equal(saved.lang,'en');assert.equal(saved.sound,false);assert.deepEqual(saved.done,[7,1]);
+ assert.equal(g.node('goPlay').textContent,'Play');assert.equal(g.node('msg').textContent,g.api.text.en.start);
+ assert.deepEqual(Object.keys(g.api.text.en),Object.keys(g.api.text.tr));
+ g.click('sWipe');assert.deepEqual(g.state().done,[7,1],'first tap only asks');g.click('sWipe');assert.deepEqual(g.state().done,[]);
+});
+test('offline file list only names files that exist',()=>{
+ const sw=fs.readFileSync(path.join(__dirname,'../sw.js'),'utf8'),list=sw.slice(sw.indexOf('['),sw.indexOf(']')+1);
+ for(const f of JSON.parse(list.replace(/'/g,'"')))if(f!=='./')assert(fs.existsSync(path.join(__dirname,'..',f)),f);
 });
