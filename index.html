@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="tr"><head><meta charset="utf-8"><title>Ördek Yolu</title>
-<meta name="claude:search" content="Ördek Yolu, a Turkish duck puzzle game. The player drags a finger across dry soil to dig water channels that take each coloured duck to the pool of its colour, without crossing, until the whole garden is green. Twenty levels with hints and undo, drawn as a sunny meadow. A connect-the-dots, line-link, pipe-flow style puzzle.">
+<meta name="claude:search" content="Ördek Yolu, a Turkish duck puzzle game. The player drags a finger across dry soil to dig water channels that take each coloured duck to the pool of its colour, without crossing, until the whole garden is green. Twenty levels with hints and undo, drawn as a sunny meadow, with an intro screen showing a big front-facing duck on a pond. A connect-the-dots, line-link, pipe-flow style puzzle.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap">
 <style>
@@ -43,8 +43,58 @@ button:active{transform:translateY(3px)}
 <main><div id="info"><span id="t1"></span><span id="t2"></span></div>
 <div id="frame"><canvas id="c" aria-label="Oyun tahtası"></canvas></div><p id="msg" aria-live="polite"></p></main>
 <footer><button id="next" hidden>Sonraki bölüm</button><button id="undo">Geri al</button><button id="hint">İpucu</button><button id="reset">Baştan</button></footer>
-<section id="pick" hidden><div><h2>Bölüm seç</h2><div id="grid"></div><button id="close">Oyuna dön</button></div></section>
+<section id="pick" hidden><div><h2>Bölüm seç</h2><div id="grid"></div><button id="close">Oyuna dön</button><button id="toHome">Giriş ekranı</button></div></section>
 </div>
+<style>
+#home{position:fixed;inset:0;z-index:5;overflow:hidden;display:flex;flex-direction:column;align-items:center;background:linear-gradient(#58c4ea,#bdeef2 38%,#e9fbe9 52%);user-select:none;-webkit-user-select:none}
+#home>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#home h2{position:relative;margin:max(4vh,20px) 0 0;font-size:clamp(42px,min(17vw,9.6vh),80px);line-height:.86;font-weight:800;text-align:center;color:#fff;-webkit-text-stroke:10px #14506b;paint-order:stroke fill;filter:drop-shadow(0 5px 0 #14506b)}
+#home nav{position:relative;margin-top:auto;padding:0 20px max(4.5vh,24px);width:min(100%,400px);display:grid;grid-template-columns:1fr 1fr;gap:14px}
+#home nav button{min-height:52px;font-size:18px;border-radius:18px;background:#fffbe9;color:#14506b;box-shadow:0 5px 0 #0d4560}
+#home #goPlay{grid-column:1/-1;min-height:64px;font-size:25px;font-weight:800;border-radius:22px;background:#ff7a1f;color:#fff;box-shadow:0 6px 0 #a8450a,inset 0 3px 0 #ffb074}
+@keyframes blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.08)}}
+@keyframes float{50%{transform:translateY(9px) rotate(1.200deg)}}@keyframes float2{50%{transform:translateY(-8px) rotate(-3deg)}}@keyframes wave{50%{transform:translateX(16px)}}
+.eye{animation:blink 4.4s infinite;transform-box:fill-box;transform-origin:center}.fl{animation:float 3.6s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 90%}.f2{animation:float2 2.8s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 90%}.wv{animation:wave 4s ease-in-out infinite}
+#toHome{margin-top:12px;width:100%;background:#4b8c3f;color:#fff;border-radius:18px}
+</style>
+<section id="home">
+<svg viewBox="0 0 400 800" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><defs>
+<linearGradient id="dy" x2="0" y2="1"><stop stop-color="#fff08a"/><stop offset=".5" stop-color="#ffd02e"/><stop offset="1" stop-color="#eb9c0c"/></linearGradient>
+<linearGradient id="do" x2="0" y2="1"><stop stop-color="#ffb04a"/><stop offset="1" stop-color="#ee6a10"/></linearGradient>
+<linearGradient id="dr" x2="0" y2="1"><stop stop-color="#ff8a74"/><stop offset="1" stop-color="#cf2f22"/></linearGradient>
+<linearGradient id="dp" x2="0" y2="1"><stop stop-color="#ffc4e0"/><stop offset="1" stop-color="#f06aa8"/></linearGradient>
+<linearGradient id="wa" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="440" y2="800"><stop stop-color="#7fdcf2"/><stop offset=".35" stop-color="#37acd6"/><stop offset="1" stop-color="#14618c"/></linearGradient>
+<g id="reed"><path d="M0 0Q-4-60 4-118M14 4Q20-40 34-84M-10 4Q-18-34-34-66" fill="none" stroke="#3f8f2d" stroke-width="7" stroke-linecap="round"/><path d="M4-112v-38" stroke="#5a2f17" stroke-width="17" stroke-linecap="round"/><path d="M4-112v-38" stroke="#9a5a2e" stroke-width="10" stroke-linecap="round"/><path d="M4-160v-16" stroke="#3f8f2d" stroke-width="5" stroke-linecap="round"/></g>
+<g id="lily"><ellipse cy="5" rx="50" ry="15" fill="#0d4f73" opacity=".35"/><path d="M0 0L44-9A48 15 0 1 1 26-13Z" fill="#5fb13a" stroke="#1f4d1a" stroke-width="4" stroke-linejoin="round"/><path d="M0 0L-32-4M0 0L-18 9M0 0L14 11" stroke="#8fd45f" stroke-width="3" stroke-linecap="round"/></g></defs>
+<circle cx="78" cy="252" r="62" fill="#fffbd0" opacity=".35"/><circle cx="78" cy="252" r="40" fill="#fff6b0"/>
+<g fill="#fff" opacity=".85"><ellipse cx="318" cy="240" rx="50" ry="13"/><ellipse cx="300" cy="229" rx="24" ry="17"/><ellipse cx="336" cy="231" rx="20" ry="13"/><ellipse cx="-190" cy="190" rx="60" ry="15"/><ellipse cx="-206" cy="178" rx="28" ry="19"/><ellipse cx="640" cy="170" rx="60" ry="15"/><ellipse cx="622" cy="158" rx="28" ry="19"/></g>
+<path d="M-1200 380Q-900 290-560 372T0 366Q90 306 190 356T400 340Q600 292 860 372T1600 350V480H-1200Z" fill="#a9e08a"/>
+<path d="M-1200 420Q-800 360-420 412T0 404Q110 360 220 402T400 392Q640 356 960 414T1600 396V500H-1200Z" fill="#7cc855"/>
+<g><path d="M30 416v-40M372 410v-46M-150 420v-50M560 412v-44" stroke="#6b4426" stroke-width="9"/><g fill="#4fa53a"><circle cx="30" cy="350" r="28"/><circle cx="10" cy="368" r="19"/><circle cx="50" cy="368" r="19"/><circle cx="372" cy="334" r="33"/><circle cx="349" cy="356" r="22"/><circle cx="395" cy="356" r="22"/><circle cx="-150" cy="340" r="35"/><circle cx="-174" cy="364" r="23"/><circle cx="-126" cy="364" r="23"/><circle cx="560" cy="338" r="31"/><circle cx="538" cy="360" r="21"/><circle cx="582" cy="360" r="21"/></g></g>
+<path d="M-1200 452Q-1100 438-1000 452T-800 452T-600 452T-400 452T-200 452T0 452T200 452T400 452T600 452T800 452T1000 452T1200 452T1400 452T1600 452V1800H-1200Z" fill="url(#wa)"/><path d="M-1200 452Q-1100 438-1000 452T-800 452T-600 452T-400 452T-200 452T0 452T200 452T400 452T600 452T800 452T1000 452T1200 452T1400 452T1600 452" fill="none" stroke="#3f8f2d" stroke-width="9"/>
+<g class="wv" stroke="#d8f8ff" stroke-width="5" stroke-linecap="round" opacity=".6" fill="none"><path d="M20 496q14-8 28 0t28 0M320 488q12-7 24 0t24 0M-120 540q14-8 28 0t28 0M470 530q14-8 28 0t28 0M36 640q14-8 28 0t28 0M300 668q14-8 28 0t28 0"/></g>
+<use href="#reed" x="8" y="488"/><use href="#reed" transform="translate(394 482) scale(-1 1)"/><use href="#reed" x="-210" y="480"/><use href="#reed" x="610" y="476"/>
+<use href="#lily" transform="translate(48 612) scale(.95)"/><use href="#lily" transform="translate(352 628) scale(-.9 .9)"/><g transform="translate(352 612)" stroke="#8f2f63" stroke-width="3" stroke-linejoin="round" fill="#ff9ccb"><path d="M0 4Q-26 0-24-16-10-14 0 4ZM0 4Q26 0 24-16 10-14 0 4ZM0 4Q-15-14 0-28 15-14 0 4Z"/></g><use href="#lily" x="-190" y="620"/><use href="#lily" x="590" y="600"/>
+<g stroke="#2b1a10" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+<g class="f2"><path d="M20 546C16 510 40 496 62 498S106 512 102 546Q62 566 20 546Z" fill="url(#dr)"/><circle cx="61" cy="484" r="35" fill="url(#dr)"/><path d="M58 450q-8-14-2-20M64 450q4-12 12-15" fill="none"/><circle cx="48" cy="479" r="8.500" fill="#fff" stroke-width="3"/><circle cx="76" cy="479" r="8.500" fill="#fff" stroke-width="3"/><g stroke="none" fill="#1c1410"><circle cx="50" cy="480" r="5"/><circle cx="78" cy="480" r="5"/></g><path d="M45 497Q62 485 79 497 72 511 62 511T45 497Z" fill="url(#do)" stroke-width="4"/></g>
+<g class="f2" style="animation-delay:-1.3s"><path d="M298 546C294 510 318 496 340 498S384 512 380 546Q340 566 298 546Z" fill="url(#dp)"/><circle cx="339" cy="484" r="35" fill="url(#dp)"/><path d="M336 450q-8-14-2-20M342 450q4-12 12-15" fill="none"/><circle cx="325" cy="479" r="8.500" fill="#fff" stroke-width="3"/><circle cx="353" cy="479" r="8.500" fill="#fff" stroke-width="3"/><g stroke="none" fill="#1c1410"><circle cx="323" cy="480" r="5"/><circle cx="351" cy="480" r="5"/></g><path d="M322 497Q339 485 356 497 349 511 339 511T322 497Z" fill="url(#do)" stroke-width="4"/></g>
+</g>
+<g class="fl" stroke="#2b1a10" stroke-width="7" stroke-linejoin="round" stroke-linecap="round">
+<path d="M86 566C76 480 128 430 200 430S324 480 314 566Q200 622 86 566Z" fill="url(#dy)"/><path d="M200 474C246 474 270 516 264 578Q200 600 136 578C130 516 154 474 200 474Z" fill="#fff6c4" opacity=".75" stroke="none"/>
+<path d="M96 484C62 494 46 536 66 572 92 574 116 552 122 520ZM304 484C338 494 354 536 334 572 308 574 284 552 278 520Z" fill="url(#dy)"/><path d="M74 552q18-2 30-16M326 552q-18-2-30-16" fill="none" stroke-width="5"/>
+<path d="M200 226C274 226 310 278 306 340C302 408 260 444 200 444S98 408 94 340C90 278 126 226 200 226Z" fill="url(#dy)"/><path d="M118 306q8-32 36-48" stroke="#fff" opacity=".6" stroke-width="12" fill="none"/>
+<path d="M190 228q-20-22-8-44 14 8 16 28 6-26 26-30 4 26-16 46" fill="url(#dy)"/>
+<ellipse cx="124" cy="378" rx="17" ry="11" fill="#ff8a5c" opacity=".55" stroke="none"/><ellipse cx="276" cy="378" rx="17" ry="11" fill="#ff8a5c" opacity=".55" stroke="none"/>
+<path d="M150 392Q200 446 250 392 242 430 200 432T150 392Z" fill="#8a2a1a" stroke-width="6"/><path d="M178 418q22-12 44 0-10 9-22 9t-22-9Z" fill="#ff8a94" stroke="none"/>
+<path d="M126 384C130 356 172 342 200 342S270 356 274 384C262 398 236 404 200 404S138 398 126 384Z" fill="url(#do)"/><path d="M150 372q22-16 50-16" stroke="#ffdca6" stroke-width="7" fill="none" opacity=".85"/><path d="M186 364v7M214 364v7" stroke-width="5"/>
+<g class="eye"><ellipse cx="154" cy="312" rx="26" ry="31" fill="#fff" stroke-width="5"/><ellipse cx="160" cy="316" rx="15" ry="20" fill="#1c1410" stroke="none"/><circle cx="166" cy="307" r="6.500" fill="#fff" stroke="none"/><circle cx="155" cy="327" r="3.500" fill="#fff" stroke="none"/></g>
+<g class="eye"><ellipse cx="246" cy="312" rx="26" ry="31" fill="#fff" stroke-width="5"/><ellipse cx="240" cy="316" rx="15" ry="20" fill="#1c1410" stroke="none"/><circle cx="246" cy="307" r="6.500" fill="#fff" stroke="none"/><circle cx="235" cy="327" r="3.500" fill="#fff" stroke="none"/></g>
+<g transform="translate(276 246) rotate(24)" stroke="#8f2f63" stroke-width="4" fill="#ff9ccb"><path d="M0 0Q-34-6-30-28-10-24 0 0ZM0 0Q34-6 30-28 10-24 0 0ZM0 0Q-20-22 0-42 20-22 0 0ZM0 0Q-30 10-38-4-18-14 0 0ZM0 0Q30 10 38-4 18-14 0 0Z"/><circle r="8" fill="#ffd84a" stroke-width="3"/></g></g>
+<path d="M58 566Q82 550 106 566T154 566T202 566T250 566T298 566T346 566Q352 604 300 618T100 618Q50 606 58 566Z" fill="#37a9d3"/><path class="wv" d="M50 568Q78 552 106 568T154 568T202 568T250 568T298 568T338 568" fill="none" stroke="#e2faff" stroke-width="7" stroke-linecap="round"/><path d="M92 598q18-9 36 0t36 0 36 0 36 0 36 0" fill="none" stroke="#9fe6f7" stroke-width="5" stroke-linecap="round" opacity=".7"/>
+</svg>
+<h2>Ördek<br>Yolu</h2>
+<nav><button id="goPlay">Oyna</button><button id="goLv">Bölümler</button><button id="goSnd">Ses açık</button></nav>
+</section>
 <script>{
 const LEVELS=
 [
@@ -113,8 +163,12 @@ $('undo').onclick=()=>{if(hist.length){paths=JSON.parse(hist.pop());refresh()}};
 $('reset').onclick=()=>{if(paths.some(p=>p.length))snap();paths=L.p.map(()=>[]);refresh()};
 $('hint').onclick=()=>{const i=L.p.findIndex((p,j)=>JSON.stringify(route(j))!==JSON.stringify(p));if(i<0||won)return;snap();const s=L.p[i];paths=paths.map((q,j)=>{if(j===i)return[...s];const x=q.findIndex(c=>s.includes(c));return x<0?q:q.slice(0,x)});plop();refresh()};
 $('next').onclick=()=>load(lv+1);
-const sndTxt=()=>{$('snd').textContent=sound?'Ses açık':'Ses kapalı';$('snd').setAttribute('aria-pressed',sound)};
+const sndTxt=()=>{$('snd').textContent=$('goSnd').textContent=sound?'Ses açık':'Ses kapalı';$('snd').setAttribute('aria-pressed',sound)};
 $('snd').onclick=()=>{sound=!sound;sndTxt();save();plop()};
+// giriş ekranı
+function home(on){$('home').hidden=!on;$('app').inert=on;if(!on){size();wake()}}
+$('goPlay').onclick=()=>{if(done[lv]){const i=LEVELS.findIndex((_,j)=>!done[j]);if(i>=0)load(i)}home(false);quack()};
+$('goLv').onclick=()=>{home(false);$('lv').click()};$('goSnd').onclick=()=>$('snd').click();$('toHome').onclick=()=>{$('pick').hidden=true;home(true)};
 $('lv').onclick=()=>{$('grid').innerHTML=LEVELS.map((_,i)=>`<button data-i="${i}" aria-label="Bölüm ${i+1}${done[i]?', bitti':''}" class="${done[i]?'ok':''} ${i===lv?'cur':''}">${i+1}</button>`).join('');$('pick').hidden=false};
 $('grid').onclick=e=>{const b=e.target.closest('button');if(b)load(+b.dataset.i)};
 $('close').onclick=()=>$('pick').hidden=true;
@@ -152,9 +206,9 @@ function draw(){const n=L.n,wet=new Set(paths.flat());L.p.forEach((_,i)=>ends(i)
 function frame(t){raf=0;const d=Math.min(.05,(t-last)/1000||0);last=t;time+=d;let mv=false;if(won&&go<1){go=still?1:Math.min(1,go+d/2.6);mv=true;if(go===1)arrive()}const q=go*go*(3-2*go);L.p.forEach((_,i)=>pos[i]=won?q*(paths[i].length-1):0);draw();if(!still||mv)wake()}
 // Bütün ördekler aynı anda havuza varınca
 function arrive(){$('msg').textContent='Bütün ördekler havuzunda, bahçe yemyeşil!';$('next').hidden=false;cheer()}
-function wake(){if(!raf)raf=requestAnimationFrame(frame)}
+function wake(){if(!raf&&$('home').hidden)raf=requestAnimationFrame(frame)}
 function size(){const w=cv.clientWidth,r=Math.min(2,devicePixelRatio||1);if(!w)return;S=w;cell=S/L.n;cv.width=cv.height=Math.round(w*r);g.setTransform(cv.width/w,0,0,cv.width/w,0,0);wake()}
-function boot(d){d=d||{};sndTxt();const ok=d.paths&&LEVELS[d.lv]&&d.paths.length===LEVELS[d.lv].p.length;load(ok?d.lv:lv,ok?d.paths:null);const ro=new ResizeObserver(size);ro.observe(cv)}
-const hot=window.claude?.hot;hot?.snapshot?.(()=>({lv,paths}));
+function boot(d){d=d||{};sndTxt();const ok=d.paths&&LEVELS[d.lv]&&d.paths.length===LEVELS[d.lv].p.length;load(ok?d.lv:lv,ok?d.paths:null);const ro=new ResizeObserver(size);ro.observe(cv);home(!ok||d.home===true)}
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({lv,paths,home:!$('home').hidden}));
 if(hot?.ready)hot.ready(boot);else boot(hot?.data);
 }</script></body></html>
