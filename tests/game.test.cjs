@@ -11,7 +11,7 @@ function game(data={},reduced=true,voice=false){
  const dots=node('dots');let markup='';Object.defineProperty(dots,'innerHTML',{get:()=>markup,set:v=>{markup=v;perf.stripWrites++}});
  const document={hidden:false,getElementById:node,querySelector:node,createElement:()=>{const c=makeContext(true);return{width:0,height:0,getContext:()=>c}},addEventListener(t,f){events[t]=f}};
  const sandbox={console,document,Image:class{constructor(){images.push(this);this.naturalWidth=1792;this.naturalHeight=256}},window:{addEventListener(t,f){winEvents[t]=f}},matchMedia:()=>({matches:reduced}),performance:{now:()=>now},localStorage:{getItem:k=>storage[k]||null,setItem:(k,v)=>storage[k]=v},setInterval(){},requestAnimationFrame:()=>1,devicePixelRatio:1,ResizeObserver:class{observe(){}}};
- if(voice){sandbox.window.speechSynthesis={getVoices:()=>[],speak:u=>spoken.push({text:u.text,lang:u.lang}),cancel:()=>speechCancels++};sandbox.window.SpeechSynthesisUtterance=class{constructor(text){this.text=text}}}
+ if(voice){sandbox.window.Audio=class{constructor(){this.src='';this.currentTime=0} getAttribute(){return this.src} play(){spoken.push(this.src);return Promise.resolve()} pause(){speechCancels++}}}
  vm.createContext(sandbox);
  const expose=`window.api={load,loadDay,dayBoard,today,yesterday,daily:DAILY,worlds:WORLDS,text:TEXT,day:()=>day,lang:()=>lang,home,start,step,moveTo,finishDrag,draw,frame,refresh,syncClock,save,validPaths,at,full,route,filled,facing,mood,teaching,dry:()=>[...dryCells],levels:LEVELS,state:()=>({lv,paths,won,fl,pos,el,hinted,run,drag,pointer,done,best,activeClock}),stop:()=>{raf=0}};`;
  vm.runInContext(source.replace(/}\s*$/,expose+'}'),sandbox);
@@ -262,7 +262,7 @@ test('offline file list only names files that exist',()=>{
 test('first play demonstrates without spending a hint or writing a route, even with reduced motion',()=>{
  for(const reduced of [true,false]){
   const g=game({},reduced,true);assert.equal(g.spoken.length,0);
-  g.click('goPlay');assert.equal(g.spoken.length,1);assert.equal(g.spoken[0].lang,'tr-TR');
+  g.click('goPlay');assert.equal(g.spoken.length,1);assert.equal(g.spoken[0],'assets/voice/tr-start.mp3');
   assert(g.api.teaching());g.api.draw();assert(g.state().paths.every(p=>!p.length));assert(!g.state().hinted);assert(!g.state().run);
   g.click('speakHelp');assert.equal(g.spoken.length,2);
   g.pointer('pointerdown',10);assert(!g.api.teaching());g.pointer('pointermove',9);g.pointer('pointerup',9);assert(!g.api.teaching());
@@ -274,16 +274,23 @@ test('all connected with dry cells highlights only uncovered tiles and announces
  assert.equal(g.spoken.length,0);assert.equal(g.api.dry().length,0);
  g.api.start(6);[7,11,15,14].forEach(c=>g.api.step(c));
  assert.deepEqual(Array.from(g.api.dry()),[2,3]);assert.equal(g.spoken.length,0);
- g.api.finishDrag();assert.equal(g.spoken.length,1);assert.equal(g.spoken[0].text,g.api.text.tr.voiceDry);assert(!g.state().won);
+ g.api.finishDrag();assert.equal(g.spoken.length,1);assert.equal(g.spoken[0],'assets/voice/tr-dry.mp3');assert(!g.state().won);
  g.api.refresh();g.api.draw();g.api.refresh();assert.equal(g.spoken.length,1);
  g.pointer('pointerdown',6);g.pointer('pointerup',6);assert.equal(g.spoken.length,1);
  g.click('speakHelp');assert.equal(g.spoken.length,2);
  g.api.start(6);[2,3,7,11,15,14].forEach(c=>g.api.step(c));g.api.finishDrag();
- assert.equal(g.api.dry().length,0);assert(g.state().won);assert.equal(g.spoken.at(-1).text,g.api.text.tr.voiceWin);
+ assert.equal(g.api.dry().length,0);assert(g.state().won);assert.equal(g.spoken.at(-1),'assets/voice/tr-win.mp3');
 });
 test('speech is optional and localized, muted users retain visual guidance',()=>{
- const g=game({lang:'en'},true,true);g.click('goPlay');assert.equal(g.spoken[0].lang,'en-US');
+ const g=game({lang:'en'},true,true);g.click('goPlay');assert.equal(g.spoken[0],'assets/voice/en-start.mp3');
  g.click('gear');g.click('sSound');g.click('setClose');g.click('speakHelp');assert.equal(g.spoken.length,1);assert(g.node('speakHelp').disabled);
  assert(g.api.teaching());assert(g.speechCancels()>0);
  const noVoice=game();noVoice.click('goPlay');assert(noVoice.node('speakHelp').disabled);assert(noVoice.api.teaching());noVoice.api.draw();
+});
+
+test('voice help uses the correct recorded replay, not a device speech synthesizer',()=>{
+ const g=game({},true,true);g.click('goPlay');g.pointer('pointerdown',10);g.pointer('pointermove',9);g.pointer('pointerup',9);
+ g.click('speakHelp');assert.equal(g.spoken.at(-1),'assets/voice/tr-more.mp3');
+ g.click('gear');g.click('sLang');g.click('setClose');g.click('speakHelp');assert.equal(g.spoken.at(-1),'assets/voice/en-more.mp3');
+ g.document.hidden=true;g.events.visibilitychange();const before=g.spoken.length;g.click('speakHelp');assert.equal(g.spoken.length,before);
 });

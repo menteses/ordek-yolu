@@ -12,23 +12,26 @@ const STAR=`<svg viewBox="0 0 24 24" class="CL"><path d="M12 1.500l3.200 6.700 7
 try{const d=JSON.parse(localStorage.getItem('ordek-yolu')||'{}');lv=Number.isInteger(d.lv)&&LEVELS[d.lv]?d.lv:0;music=d.music!==false;vib=d.vib!==false;lang=TEXT[d.lang]?d.lang:'';if(d.day&&typeof d.day==='object')day={stars:d.day.stars||{},streak:d.day.streak|0,last:d.day.last||''};done=Array.isArray(d.done)?d.done:[];best=Array.isArray(d.best)?d.best:[];if(d.given&&typeof d.given==='object')given=d.given;sound=d.sound!==false;savedDraft=d.draft||null}catch(e){}
 if(!lang)lang=typeof navigator!=='undefined'&&navigator.language&&!/^tr/i.test(navigator.language)?'en':'tr';
 let T=TEXT[lang];
-// Sesli rehber, cihazın kendi dil sesini kullanır; oyun konuşma desteğine bağlı değildir.
-let guideKey='',dryCells=[];
-const speech=()=>window.speechSynthesis;
-function stopSpeech(){try{speech()?.cancel()}catch(e){}}
-function sayGuide(message){
- if(!sound||document.hidden||!$('home').hidden||!$('set').hidden||!$('pick').hidden||!$('end').hidden)return;
- try{const synth=speech(),Utterance=window.SpeechSynthesisUtterance;if(!synth||!Utterance)return;
-  const u=new Utterance(message);u.lang=lang==='tr'?'tr-TR':'en-US';u.rate=.88;u.pitch=1.08;
-  const voices=synth.getVoices(),voice=voices.find(v=>v.lang===u.lang&&v.localService)||voices.find(v=>v.lang.toLowerCase().startsWith(lang)&&v.localService)||voices.find(v=>v.lang.toLowerCase().startsWith(lang));
-  if(voice)u.voice=voice;synth.cancel();synth.speak(u)
+// Önceden kaydedilmiş ElevenLabs rehberi. Ağ/API anahtarı veya cihazın TTS'i gerekmez.
+let guideKey='',dryCells=[],guideAudio=null;
+const voiceAvailable=()=>typeof window.Audio==='function';
+function stopSpeech(){if(guideAudio)try{guideAudio.pause();guideAudio.currentTime=0}catch(e){}}
+function sayGuide(clip){
+ if(!sound||document.hidden||!$('home').hidden||!$('set').hidden||!$('pick').hidden||(!$('end').hidden&&clip!=='win')||!voiceAvailable())return;
+ try{
+  if(!guideAudio){guideAudio=new window.Audio();guideAudio.preload='auto'}
+  stopSpeech();
+  const src='assets/voice/'+lang+'-'+clip+'.mp3';
+  // Tek oynatıcı: eski anons kesilir, aynı uyarı yeniden başlatılabilir.
+  if(guideAudio.getAttribute('src')!==src)guideAudio.src=src;
+  guideAudio.play()?.catch(()=>{}); // Otomatik oynatma engellenirse görsel rehber ve tekrar düğmesi kalır.
  }catch(e){}
 }
 function guideMessage(){
- if(won)return T.voiceWin;
- if(dryCells.length)return T.voiceDry;
- if(!paths.some(p=>p.length))return T.voiceStart;
- return T.voiceMore;
+ if(won)return 'win';
+ if(dryCells.length)return 'dry';
+ if(!paths.some(p=>p.length))return 'start';
+ return 'more';
 }
 function announceGuide(force=false){
  const key=won?'win':dryCells.length?'dry:'+dryCells.join(','):'';
@@ -176,7 +179,7 @@ function applyText(){
  set('tUndo',T.undo);set('tReset',T.reset);set('cRe',T.replay);set('cMap',T.levels);set('cShare',T.share);
  set('pickTitle',T.pick);set('close',T.back);set('toHome',T.home);set('setTitle',T.settings);set('setClose',T.close);
  $('gear').setAttribute('aria-label',T.settings);
- $('speakHelp').setAttribute('aria-label',T.listen);$('speakHelp').title=T.listen;setDisabled($('speakHelp'),!sound||!speech()||!window.SpeechSynthesisUtterance);
+ $('speakHelp').setAttribute('aria-label',T.listen);$('speakHelp').title=T.listen;setDisabled($('speakHelp'),!sound||!voiceAvailable());
  for(const[id,label,v]of[['sSound',T.sound,sound],['sMusic',T.music,music],['sVib',T.vib,vib]]){set(id,`${label}: ${v?T.on:T.off}`);$(id).setAttribute('aria-pressed',String(v))}
  set('sLang',`${T.lang}: ${lang==='tr'?'Türkçe':'English'}`);if(!wiping)set('sWipe',T.wipe);
  FX.on.sound=sound;FX.on.music=music;FX.on.vib=vib;homeInfo()
@@ -223,7 +226,7 @@ $('cShare').onclick=()=>{
  if(typeof navigator==='undefined')return;if(navigator.share)navigator.share({text}).catch(e=>{if(e?.name!=='AbortError')copy()});else copy()
 };
 document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('set').hidden)$('setClose').click();else if(!$('pick').hidden)$('close').click()});
-window.addEventListener('pagehide',()=>{stopSpeech();syncClock();if(drag>=0)finishDrag(false);save()});
+window.addEventListener('pagehide',()=>{syncClock();if(drag>=0)finishDrag(false);stopSpeech();save()});
 // ---- çizim ----
 const xy=c=>[(c%L.n+.5)*cell,((c/L.n|0)+.5)*cell];
 const circ=(x,y,r,f)=>{g.fillStyle=f;g.beginPath();g.arc(x,y,r,0,TAU);g.fill()};

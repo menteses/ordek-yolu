@@ -1,0 +1,58 @@
+[
+  {
+    "file": "assets/voice/en-dry.mp3",
+    "generation_id": "o77bz3qnc5AoGtHFMV5N",
+    "voice_id": "pabHCu8H1xbiAPTlGaft",
+    "model": "eleven_v4",
+    "text": "Almost there! Some dry squares are left. Draw through the glowing squares too."
+  },
+  {
+    "file": "assets/voice/en-more.mp3",
+    "generation_id": "iPhw22aW3ktK0gNAAP6e",
+    "voice_id": "pabHCu8H1xbiAPTlGaft",
+    "model": "eleven_v4",
+    "text": "Nice work! Take the other ducks to their pools. Go through every dry square."
+  },
+  {
+    "file": "assets/voice/en-start.mp3",
+    "generation_id": "OfN3gelLSXvNu4Xx5Gll",
+    "voice_id": "pabHCu8H1xbiAPTlGaft",
+    "model": "eleven_v4",
+    "text": "Let's go! Use your finger to take each duck to the pool with the same color and shape. Remember to go through every dry square!"
+  },
+  {
+    "file": "assets/voice/en-win.mp3",
+    "generation_id": "bGasYfFAM12LVIG4N8F0",
+    "voice_id": "pabHCu8H1xbiAPTlGaft",
+    "model": "eleven_v4",
+    "text": "Great job! All the ducks are going to their pools!"
+  },
+  {
+    "file": "assets/voice/tr-dry.mp3",
+    "generation_id": "zVqW8qjvLMOPoip1IjBq",
+    "voice_id": "YiR3ST2hNpvQuEZqRYxr",
+    "model": "eleven_v4",
+    "text": "Biraz daha! Kuru yer bıraktın. Parlayan karelerden de geç."
+  },
+  {
+    "file": "assets/voice/tr-more.mp3",
+    "generation_id": "VfyqHe7LyW7LpzWod0GC",
+    "voice_id": "YiR3ST2hNpvQuEZqRYxr",
+    "model": "eleven_v4",
+    "text": "Çok güzel! Diğer ördekleri de havuzlarına götür. Bütün kuru yerlerden geç."
+  },
+  {
+    "file": "assets/voice/tr-start.mp3",
+    "generation_id": "hVP7z6myOcfaoBAQaVl7",
+    "voice_id": "YiR3ST2hNpvQuEZqRYxr",
+    "model": "eleven_v4",
+    "text": "Haydi, ördeği parmağınla aynı renk ve işaretli havuza götür. Bütün kuru yerlerden geçmeyi unutma!"
+  },
+  {
+    "file": "assets/voice/tr-win.mp3",
+    "generation_id": "acgVkDk3Ly4lbwZTxBuU",
+    "voice_id": "YiR3ST2hNpvQuEZqRYxr",
+    "model": "eleven_v4",
+    "text": "Harika! Bütün ördekler havuzlarına gidiyor!"
+  }
+]
