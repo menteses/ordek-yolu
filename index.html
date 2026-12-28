@@ -185,8 +185,8 @@ const circ=(x,y,r,f)=>{g.fillStyle=f;g.beginPath();g.arc(x,y,r,0,TAU);g.fill()};
 const oval=(x,y,a,b,f,r=0)=>{g.fillStyle=f;g.beginPath();g.ellipse(x,y,a,b,r,0,TAU);g.fill()};
 const soil=(c,k)=>{const h=s=>[1,3,5].map(i=>parseInt(s.slice(i,i+2),16)),a=h('#4f2c17'),b=h(c.length<7?'#ffffff':c);return`rgb(${a.map((v,i)=>Math.round(v+(b[i]-v)*k))})`};
 const at2=q=>Array.isArray(q)?q:xy(q);
-// Kanalın suyla dolmuş kısmı: ördekten havuza doğru
-function filled(i){const r=route(i),d=(r.length-1)*fl[i],k=Math.floor(d),o=r.slice(0,k+1);if(k<r.length-1){const[a,b]=xy(r[k]),[x,y]=xy(r[k+1]),f=d-k;o.push([a+(x-a)*f,b+(y-b)*f])}return o}
+// Kanalın suyla dolmuş kısmı: gölden ördeğe doğru
+function filled(i){const r=[...route(i)].reverse(),d=(r.length-1)*fl[i],k=Math.floor(d),o=r.slice(0,k+1);if(k<r.length-1){const[a,b]=xy(r[k]),[x,y]=xy(r[k+1]),f=d-k;o.push([a+(x-a)*f,b+(y-b)*f])}return o}
 function line(p,w,c){g.strokeStyle=c;g.lineWidth=w;g.beginPath();p.forEach((q,i)=>g[i?'lineTo':'moveTo'](...at2(q)));if(p.length===1){const[x,y]=at2(p[0]);g.lineTo(x+.01,y)}g.stroke()}
 // renk körlüğü için her rengin bir şekli var
 function mark(i,x,y,r){g.beginPath();const poly=(k,a,q=1)=>{for(let j=0;j<k;j++){const s=j%2?r*q:r,t=a+j*TAU/k;g.lineTo(x+Math.cos(t)*s,y+Math.sin(t)*s)}};
@@ -204,7 +204,7 @@ function duck(i,x,y,flip,bob){const s=cell*.92;g.save();g.translate(x,y+Math.sin
 function rock(c){const[x,y]=xy(c),s=cell;oval(x,y+s*.2,s*.38,s*.17,'#0003');oval(x,y+s*.04,s*.35,s*.27,'#7d8288');oval(x-s*.04,y-s*.03,s*.28,s*.19,'#a5abb0');oval(x-s*.11,y-s*.08,s*.12,s*.06,'#c9ced1',-.3)}
 function tuft(c,wet){const[x,y]=xy(c),s=cell,r=k=>((c*7919+k*104729+lv*31)%97)/97;
  for(let k=0;k<4;k++){const X=x+(k%2?1:-1)*s*(.36+r(k)*.07),Y=y+(k>1?1:-1)*s*(.36+r(k+5)*.07);if(!wet)circ(X,Y,s*(.018+r(k)*.018),'#a86f3f');else if(r(k+9)<.35){for(let a=0;a<5;a++)circ(X+Math.cos(a*TAU/5)*s*.032,Y+Math.sin(a*TAU/5)*s*.032,s*.024,'#fff');circ(X,Y,s*.022,'#ffc21a')}else{g.strokeStyle='#4f9130';g.lineWidth=s*.02;g.beginPath();g.moveTo(X-s*.03,Y-s*.04);g.lineTo(X,Y+s*.03);g.lineTo(X+s*.035,Y-s*.05);g.stroke()}}}
-function draw(){const n=L.n,wet=new Set();L.p.forEach((_,i)=>{ends(i).forEach(c=>wet.add(c));if(full(i))route(i).slice(0,Math.round((paths[i].length-1)*fl[i])+1).forEach(c=>wet.add(c))});
+function draw(){const n=L.n,wet=new Set();L.p.forEach((_,i)=>{ends(i).forEach(c=>wet.add(c));if(full(i))[...route(i)].reverse().slice(0,Math.round((paths[i].length-1)*fl[i])+1).forEach(c=>wet.add(c))});
  g.clearRect(0,0,S,S);g.lineCap=g.lineJoin='round';
  for(let c=0;c<n*n;c++){const x=c%n,y=c/n|0,w=wet.has(c);g.fillStyle=w?((x+y)%2?'#8ccb4a':'#97d455'):((x+y)%2?'#c98f58':'#d49b63');g.fillRect(x*cell,y*cell,cell+1,cell+1);if(!L.r.includes(c))tuft(c,w)}
  L.r.forEach(rock);
