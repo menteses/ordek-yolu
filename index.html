@@ -1,45 +1,14 @@
 <!DOCTYPE html>
-<html lang="tr"><head><meta charset="utf-8"><title>Duckstream — Gölet Bulmacası</title>
-<meta name="claude:search" content="Duckstream, a Turkish duck puzzle game. The player drags a finger across dry soil to dig water channels that take each coloured duck to the pool of its colour, without crossing, until the whole garden is green. Twenty levels with hints and undo, drawn as a sunny meadow, with an intro screen showing a big front-facing duck on a pond. A connect-the-dots, line-link, pipe-flow style puzzle.">
+<html lang="tr">
+<head>
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap">
-<style>
-:root{color-scheme:light;--ink:#1d3b1a;--deep:#2f6b2a}
-*{box-sizing:border-box;min-width:0}
-html,body{height:100%}
-body{margin:0;background:#a9d65c;color:var(--ink);font:500 17px/1.4 "Baloo 2","Trebuchet MS",sans-serif;overflow-x:clip}
-button{font:inherit;font-weight:700;color:inherit;border:0;cursor:pointer;min-height:48px;-webkit-tap-highlight-color:transparent}
-button:focus-visible{outline:3px solid #fff;outline-offset:2px}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style></head><body>
-<style>
-#app{min-height:100%;display:flex;flex-direction:column;background:linear-gradient(#8fdcf0,#d6f3ee 190px,#a9d65c 191px);position:relative;overflow:hidden}
-#hills{position:absolute;top:70px;left:0;width:100%;height:130px}
-header,main,footer{position:relative;width:min(100%,560px);margin:0 auto;padding-inline:16px}
-header{padding-top:12px;display:flex;align-items:center;gap:10px}
-h1{margin:0;font-weight:800;font-size:clamp(25px,7.6vw,36px);line-height:1.05;flex:1;white-space:nowrap}
-header button{background:#fff;border-radius:16px;padding:0 11px;font-size:16px;box-shadow:0 4px 0 #5fa9b8}
-main{flex:1;display:flex;flex-direction:column;justify-content:center;padding-block:14px}
-#info{display:flex;justify-content:space-between;font-weight:700;padding:0 4px 8px}
-#frame{background:#8a5a34;border-radius:26px;padding:10px;box-shadow:0 8px 0 #5d3a20,0 14px 0 #7fae3c}
-#c{display:block;width:100%;aspect-ratio:1;touch-action:none;border-radius:18px;cursor:pointer}
-#end{position:fixed;inset:0;z-index:3;display:flex;padding:16px;overflow:auto;background:#17350fa6}#card{margin:auto;width:min(100%,340px);background:#fffbe9;border-radius:26px;padding:20px;text-align:center;box-shadow:0 8px 0 #6f9d33;animation:pop .35s ease-out}@keyframes pop{0%{transform:scale(.6)}70%{transform:scale(1.04)}}#stars svg{width:60px;height:60px;margin:0 2px}#card h2{margin:4px 0 10px;font-size:32px;line-height:1.05}#why{list-style:none;margin:0 0 16px;padding:0;text-align:left}#why li{display:flex;align-items:center;gap:8px;padding:3px 0}#why svg{width:24px;height:24px;flex:none}#two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}#two button{background:#e8f4cd;border-radius:16px;box-shadow:0 4px 0 #6f9d33}#card #next{width:100%;border-radius:18px}.no{opacity:.25;filter:grayscale(1)}#grid small{display:flex;justify-content:center;height:17px}#grid small svg{width:17px;height:17px}#tm.late{opacity:.5}
-#tip{margin-top:26px;background:#fffbe9;border-radius:22px;padding:12px 14px;box-shadow:0 5px 0 #6f9d33;display:flex;flex-direction:column;align-items:center;gap:8px}#dots{display:flex;justify-content:center;flex-wrap:wrap;gap:9px}#dots i{width:28px;height:28px;border-radius:50%;background:#fffbe9;border:4px solid var(--c);box-shadow:0 0 0 1.5px #0000004d;font-style:normal;font-weight:800;font-size:17px;line-height:20px;text-align:center}#dots i.ok{background:var(--c);color:#fff;text-shadow:0 0 3px #000c}#msg{margin:0;min-height:48px;display:flex;align-items:center;justify-content:center;text-align:center;text-wrap:balance;font-weight:700;line-height:1.3}
-footer{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding-bottom:22px}
-footer button{background:#fffbe9;border-radius:18px;box-shadow:0 5px 0 #6f9d33}
-button:active{transform:translateY(3px)}
-#next{background:#e2542f;color:#fff;font-size:21px;min-height:58px;box-shadow:0 5px 0 #9c3417}
-[hidden]{display:none!important}
-#pick{position:absolute;inset:0;background:#2f6b2a;color:#fff;z-index:4;padding:20px 16px;overflow:auto}
-#pick>div{max-width:520px;margin:auto}
-#pick h2{font-size:32px;line-height:1.05;margin:0 0 18px}
-#grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:20px}
-#grid button{background:#4b8c3f;color:#fff;border-radius:18px;min-height:62px;font-size:22px}
-#grid .ok{background:#35a7cf}#grid .cur{outline:4px solid #ffd23f}
-#close{width:100%;background:#fffbe9;color:var(--ink);border-radius:18px}
-</style>
+<meta name="theme-color" content="#f5f2e8">
+<title>Duckstream — Gölet Bulmacası</title>
+<link rel="stylesheet" href="assets/game.css">
+</head>
+<body>
 <div id="app" hidden>
-<svg id="hills" viewBox="0 0 400 130" preserveAspectRatio="none" aria-hidden="true"><path d="M0 70Q70 5 150 60T310 40T400 60V130H0Z" fill="#c5e58a"/><path d="M0 100Q90 50 190 95T400 80V130H0Z" fill="#a9d65c"/></svg>
 <header><h1>Duckstream</h1><button id="snd" aria-pressed="true">Ses açık</button><button id="lv">Bölümler</button></header>
 <main><div id="info"><span id="t1"></span><span id="tm"></span><span id="t2"></span></div>
 <div id="frame"><canvas id="c" aria-label="Oyun tahtası"></canvas></div><div id="tip"><div id="dots" aria-hidden="true"></div><p id="msg" aria-live="polite"></p></div></main>
@@ -47,23 +16,11 @@ button:active{transform:translateY(3px)}
 <div id="end" role="dialog" aria-modal="true" aria-labelledby="ct" hidden><div id="card"><div id="stars" role="img"></div><h2 id="ct"></h2><ul id="why"></ul><button id="next"></button><div id="two"><button id="cRe">Tekrar oyna</button><button id="cMap">Bölümler</button></div></div></div>
 <section id="pick" role="dialog" aria-modal="true" aria-labelledby="pickTitle" hidden><div><h2 id="pickTitle">Bölüm seç</h2><div id="grid"></div><button id="close">Oyuna dön</button><button id="toHome">Giriş ekranı</button></div></section>
 </div>
-<style>
-#home{position:fixed;inset:0;z-index:5;overflow:hidden;display:flex;flex-direction:column;align-items:center;background:linear-gradient(#58c4ea,#bdeef2 38%,#e9fbe9 52%);user-select:none;-webkit-user-select:none}
-#home>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-#home h2{position:relative;margin:max(4vh,20px) 0 0;font-size:clamp(42px,min(17vw,9.6vh),80px);line-height:.86;font-weight:800;text-align:center;color:#fff;-webkit-text-stroke:10px #14506b;paint-order:stroke fill;filter:drop-shadow(0 5px 0 #14506b)}
-#home nav{position:relative;margin-top:auto;padding:0 20px max(4.5vh,24px);width:min(100%,400px);display:grid;grid-template-columns:1fr 1fr;gap:14px}
-#home nav button{min-height:52px;font-size:18px;border-radius:18px;background:#fffbe9;color:#14506b;box-shadow:0 5px 0 #0d4560}
-#home #goPlay{grid-column:1/-1;min-height:64px;font-size:25px;font-weight:800;border-radius:22px;background:#ff7a1f;color:#fff;box-shadow:0 6px 0 #a8450a,inset 0 3px 0 #ffb074}
-@keyframes blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.08)}}
-@keyframes float{50%{transform:translateY(9px) rotate(1.200deg)}}@keyframes float2{50%{transform:translateY(-8px) rotate(-3deg)}}@keyframes wave{50%{transform:translateX(16px)}}
-.eye{animation:blink 4.4s infinite;transform-box:fill-box;transform-origin:center}.fl{animation:float 3.6s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 90%}.f2{animation:float2 2.8s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 90%}.wv{animation:wave 4s ease-in-out infinite}
-#toHome{margin-top:12px;width:100%;background:#4b8c3f;color:#fff;border-radius:18px}
-</style>
-<link rel="stylesheet" href="assets/game.css">
 <section id="home">
-
 <h2>Duckstream</h2>
 <p class="subtitle">Gölet bulmacası</p>
+<canvas id="cover" aria-hidden="true"></canvas>
 <nav><button id="goPlay">Oyna</button><button id="goLv">Bölümler</button><button id="goSnd">Ses açık</button></nav>
 </section>
-<script src="game.js"></script></body></html>
+<script src="game.js"></script>
+</body></html>
