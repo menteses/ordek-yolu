@@ -24,7 +24,7 @@ main{flex:1;display:flex;flex-direction:column;justify-content:center;padding-bl
 #frame{background:#8a5a34;border-radius:26px;padding:10px;box-shadow:0 8px 0 #5d3a20,0 14px 0 #7fae3c}
 #c{display:block;width:100%;aspect-ratio:1;touch-action:none;border-radius:18px;cursor:pointer}
 #end{position:fixed;inset:0;z-index:3;display:flex;padding:16px;overflow:auto;background:#17350fa6}#card{margin:auto;width:min(100%,340px);background:#fffbe9;border-radius:26px;padding:20px;text-align:center;box-shadow:0 8px 0 #6f9d33;animation:pop .35s ease-out}@keyframes pop{0%{transform:scale(.6)}70%{transform:scale(1.04)}}#stars svg{width:60px;height:60px;margin:0 2px}#card h2{margin:4px 0 10px;font-size:32px;line-height:1.05}#why{list-style:none;margin:0 0 16px;padding:0;text-align:left}#why li{display:flex;align-items:center;gap:8px;padding:3px 0}#why svg{width:24px;height:24px;flex:none}#two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}#two button{background:#e8f4cd;border-radius:16px;box-shadow:0 4px 0 #6f9d33}#card #next{width:100%;border-radius:18px}.no{opacity:.25;filter:grayscale(1)}#grid small{display:flex;justify-content:center;height:17px}#grid small svg{width:17px;height:17px}#tm.late{opacity:.5}
-#msg{min-height:48px;margin:6px 0 0;text-align:center;text-wrap:balance}
+#tip{margin-top:26px;background:#fffbe9;border-radius:22px;padding:12px 14px;box-shadow:0 5px 0 #6f9d33;display:flex;flex-direction:column;align-items:center;gap:8px}#dots{display:flex;justify-content:center;flex-wrap:wrap;gap:9px}#dots i{width:28px;height:28px;border-radius:50%;background:#fffbe9;border:4px solid var(--c);box-shadow:0 0 0 1.5px #0000004d;font-style:normal;font-weight:800;font-size:17px;line-height:20px;text-align:center}#dots i.ok{background:var(--c);color:#fff;text-shadow:0 0 3px #000c}#msg{margin:0;min-height:48px;display:flex;align-items:center;justify-content:center;text-align:center;text-wrap:balance;font-weight:700;line-height:1.3}
 footer{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding-bottom:22px}
 footer button{background:#fffbe9;border-radius:18px;box-shadow:0 5px 0 #6f9d33}
 button:active{transform:translateY(3px)}
@@ -42,7 +42,7 @@ button:active{transform:translateY(3px)}
 <svg id="hills" viewBox="0 0 400 130" preserveAspectRatio="none" aria-hidden="true"><path d="M0 70Q70 5 150 60T310 40T400 60V130H0Z" fill="#c5e58a"/><path d="M0 100Q90 50 190 95T400 80V130H0Z" fill="#a9d65c"/></svg>
 <header><h1>Ördek Yolu</h1><button id="snd" aria-pressed="true">Ses açık</button><button id="lv">Bölümler</button></header>
 <main><div id="info"><span id="t1"></span><span id="tm"></span><span id="t2"></span></div>
-<div id="frame"><canvas id="c" aria-label="Oyun tahtası"></canvas></div><p id="msg" aria-live="polite"></p></main>
+<div id="frame"><canvas id="c" aria-label="Oyun tahtası"></canvas></div><div id="tip"><div id="dots" aria-hidden="true"></div><p id="msg" aria-live="polite"></p></div></main>
 <footer><button id="undo">Geri al</button><button id="hint">İpucu</button><button id="reset">Baştan</button></footer>
 <div id="end" role="dialog" aria-modal="true" aria-labelledby="ct" hidden><div id="card"><div id="stars" role="img"></div><h2 id="ct"></h2><ul id="why"></ul><button id="next"></button><div id="two"><button id="cRe">Tekrar oyna</button><button id="cMap">Bölümler</button></div></div></div>
 <section id="pick" hidden><div><h2>Bölüm seç</h2><div id="grid"></div><button id="close">Oyuna dön</button><button id="toHome">Giriş ekranı</button></div></section>
@@ -147,9 +147,10 @@ function clock(){const G=GOAL[L.n];$('tm').textContent=`${mmss(el)} / ${mmss(G)}
 let tick=performance.now();setInterval(()=>{const n=performance.now(),d=Math.min(1,(n-tick)/1000);tick=n;if(run&&!won&&!document.hidden&&$('home').hidden&&$('pick').hidden){el+=d;clock()}},200);
 function refresh(){const tot=L.n*L.n-L.r.length,wet=new Set(paths.filter((_,i)=>full(i)).flat()).size,k=L.p.filter((_,i)=>full(i)).length;
  clock();$('t1').textContent=`Bölüm ${lv+1} / ${LEVELS.length}`;$('t2').textContent=`Bahçe %${Math.round(wet/tot*100)} yeşil`;
- let m='Ördekten başla, parmağını sürükleyerek aynı renkteki havuza su yolu aç.';
- if(k===L.p.length&&wet===tot){m='Bütün yollar açıldı, ördekler yola çıktı!';if(!won){won=true;go=0;run=false;const got=1|(hinted?0:2)|(el<=GOAL[L.n]?4:0);done[lv]=(+done[lv]||0)|got;if(!hinted&&(!best[lv]||el<best[lv]))best[lv]=Math.round(el*10)/10;save();$('end').dataset.k=got;quack()}}
- else{if(won){won=false;go=0;$('end').hidden=true}if(k===L.p.length)m='Yollar hazır ama kuru toprak kaldı. Yolları dolaştır, her kareyi sula.';else if(k)m=`${k} / ${L.p.length} yol hazır, ördekler bekliyor.`}
+ $('dots').innerHTML=L.p.map((_,i)=>`<i class="${full(i)?'ok':''}" style="--c:${COL[i]}">${full(i)?'✓':''}</i>`).join('');
+ let m='Bir ördeğe dokun ve aynı renkli havuza kadar sürükle.';
+ if(k===L.p.length&&wet===tot){m='Bahçe yemyeşil! Ördekler yola çıktı.';if(!won){won=true;go=0;run=false;const got=1|(hinted?0:2)|(el<=GOAL[L.n]?4:0);done[lv]=(+done[lv]||0)|got;if(!hinted&&(!best[lv]||el<best[lv]))best[lv]=Math.round(el*10)/10;save();$('end').dataset.k=got;quack()}}
+ else{if(won){won=false;go=0;$('end').hidden=true}if(k===L.p.length)m=`Az kaldı! ${tot-wet} kare hâlâ kuru. Yolları dolaştır.`;else if(k)m=`Güzel! ${L.p.length-k} ördek daha yol bekliyor.`}
  $('msg').textContent=m;$('undo').disabled=!hist.length||won;wake()}
 const snap=()=>{hist.push(JSON.stringify(paths));if(hist.length>60)hist.shift()};
 
