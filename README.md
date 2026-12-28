@@ -17,7 +17,7 @@ Aynı renkteki ördek ile havuzu su yoluyla birleştirdiğin bulmaca. 4x4'ten 7x
 
 ## Görsel tasarım
 
-Stiller `assets/game.css`, giriş illüstrasyonu `assets/pond-cover.webp` dosyasında; oyun içi karakter illüstrasyonu `assets/duck.webp` dosyasında. Yedi renkli, şeffaf 256×256 kareli sprite atlası `assets/ducks.webp` olarak oyuna yüklenir. Her ördek ve havuzun renk dışında kendi geometrik sembolü vardır. Atlas yüklenemezse canvas çizimi kullanılır. Eski ilerleme kayıtlarının anahtarı değiştirilmedi; yarım kalan bölümdeki yollar, süre ve ipucu durumu da kaydedilir.
+Stiller `assets/game.css`, giriş illüstrasyonu `assets/pond-cover.webp` dosyasında; oyun içi karakter illüstrasyonu `assets/duck.webp` dosyasında. Yedi renkli, şeffaf 256×256 kareli sprite atlası `assets/ducks.webp` olarak oyuna yüklenir. Her ördek ve havuzun bulunduğu hücrede aynı küçük, yüksek kontrastlı eşleşme etiketi vardır; karakterin üzerinde sembol bulunmaz. Atlas yüklenemezse canvas çizimi kullanılır. Eski ilerleme kayıtlarının anahtarı değiştirilmedi; yarım kalan bölümdeki yollar, süre ve ipucu durumu da kaydedilir.
 
 ## Test
 

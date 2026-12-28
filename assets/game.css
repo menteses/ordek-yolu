@@ -58,3 +58,18 @@ footer button .action-icon{font-family:system-ui,sans-serif;font-size:21px;line-
 #dots i.ok{background:var(--c);color:#203e37;text-shadow:none;border-color:var(--c)}
 #dots i b{position:absolute;right:-6px;top:-6px;display:grid;place-items:center;width:13px;height:13px;background:#246d5e;border:1px solid #fff;color:#fff;font-size:9px;line-height:1;border-radius:50%}
 #tm.late{opacity:1;color:#9b643d}
+
+/* Keep the full screen usable on small phones without clipping the controls. */
+@media(max-height:600px) and (max-width:420px){
+ header{padding-top:max(8px,env(safe-area-inset-top));min-height:52px}
+ main{padding-block:6px;gap:7px}
+ #frame{min-width:0;width:min(100%,calc(100dvh - 276px));padding:6px;border-radius:17px}
+ #c{border-radius:12px}
+ #tip{padding:6px 10px;gap:4px}
+ #msg{font-size:14px;min-height:32px}
+ #dots i{width:22px;height:22px}
+ footer{padding-top:2px;padding-bottom:max(10px,env(safe-area-inset-bottom))}
+ #home nav{padding-bottom:max(18px,env(safe-area-inset-bottom))}
+ #card{padding:19px}
+ #card h2{font-size:29px}
+}
