@@ -24,8 +24,8 @@ const LEVELS=
 ];
 // Her bölüm: n = kenar, r = kayalar, p = çözüm yolları (ilk hücre ördek, son hücre havuz)
 const $=i=>document.getElementById(i),cv=$('c'),screen=cv.getContext('2d'),TAU=Math.PI*2;let g=screen;
-// Midtones from the original illustrated sprite atlas.
-const COL=['#f3bf43','#f2a679','#7ab7e9','#e895b7','#ecebe5','#c88fe9','#55565a'];
+// Canlı renkler; ördek atlaslarının orta tonlarıyla eşleşir.
+const COL=['#ffbb0a','#e4231a','#1f6fe0','#ee45a2','#f4f3ee','#8a30dc','#3a3c42'];
 const SHAPES=['●','▲','■','♥','★','◆','✦'];
 const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 let lv=0,done=[],sound=true,L,paths,pos,hist=[],drag=-1,dragMoved=false,pointer=null,won=false,go=0,fl=[],S=0,cell=0,raf=0,last=0,time=0,ac,el=0,run=false,hinted=false,best=[],savedDraft=null;
@@ -172,12 +172,12 @@ function mark(i,x,y,r){g.beginPath();const poly=(k,a,q=1)=>{for(let j=0;j<k;j++)
  if(i===0)g.arc(x,y,r*.85,0,TAU);else if(i===1)poly(3,-Math.PI/2);else if(i===2)poly(4,Math.PI/4);else if(i===3){g.moveTo(x,y+r);g.bezierCurveTo(x-r*1.9,y-r*.3,x-r*.7,y-r*1.4,x,y-r*.4);g.bezierCurveTo(x+r*.7,y-r*1.4,x+r*1.9,y-r*.3,x,y+r)}else if(i===4)poly(10,-Math.PI/2,.45);else if(i===5)poly(4,0);else poly(8,Math.PI/8,.4);g.closePath();g.fill()}
 const tint=(hex,f)=>'rgb('+[1,3,5].map(k=>Math.round(parseInt(hex.slice(k,k+2),16)*f)).join(',')+')';
 const inkOn=i=>[2,5,6,1].includes(i)?'#fff':'#3a2a18';
-function pool(i,c){const[x,y]=xy(c),s=cell;oval(x,y+s*.09,s*.45,s*.38,'#37554835');circ(x,y,s*.43,'#f1e8ce');circ(x,y,s*.39,i===1?COL[i]:grad(x,y,s*.4,COL[i],tint(COL[i],.87)));circ(x,y,s*.32,glow(x,y,s*.34,'#a5e9e0','#20849a'));g.strokeStyle='#e2fff3b0';g.lineWidth=s*.025;g.beginPath();g.arc(x,y,s*.28,Math.PI*1.03,Math.PI*1.8);g.stroke();oval(x-s*.12,y-s*.13,s*.07,s*.025,'#fff9',-.3);oval(x+s*.06,y+s*.09,s*.13,s*.035,'#d0fff359',-.2)}
+function pool(i,c){const[x,y]=xy(c),s=cell;oval(x,y+s*.09,s*.45,s*.38,'#37554835');circ(x,y,s*.43,'#f1e8ce');circ(x,y,s*.39,i===1?COL[i]:grad(x,y,s*.4,COL[i],tint(COL[i],.87)));circ(x,y,s*.32,glow(x,y,s*.34,'#8ee6ff','#0f7fc4'));g.strokeStyle='#e2fff3b0';g.lineWidth=s*.025;g.beginPath();g.arc(x,y,s*.28,Math.PI*1.03,Math.PI*1.8);g.stroke();oval(x-s*.12,y-s*.13,s*.07,s*.025,'#fff9',-.3);oval(x+s*.06,y+s*.09,s*.13,s*.035,'#d0fff359',-.2)}
 // One compact, pre-rendered seven-colour atlas; no canvas filter support needed.
 const duckAtlas=typeof Image!=='undefined'?new Image():null;let atlasReady=false;
 const frontAtlas=typeof Image!=='undefined'?new Image():null;let frontReady=false;
-if(frontAtlas){frontAtlas.onload=()=>{frontReady=frontAtlas.naturalWidth===1792&&frontAtlas.naturalHeight===256;dirty=true;wake()};frontAtlas.src='assets/ducks-front.webp?v=front-1'}
-if(duckAtlas){duckAtlas.onload=()=>{atlasReady=duckAtlas.naturalWidth===1792&&duckAtlas.naturalHeight===256;wake()};duckAtlas.src='assets/ducks.webp?v=illustrated-1'}
+if(frontAtlas){frontAtlas.onload=()=>{frontReady=frontAtlas.naturalWidth===1792&&frontAtlas.naturalHeight===256;dirty=true;wake()};frontAtlas.src='assets/ducks-front.webp?v=vivid-1'}
+if(duckAtlas){duckAtlas.onload=()=>{atlasReady=duckAtlas.naturalWidth===1792&&duckAtlas.naturalHeight===256;wake()};duckAtlas.src='assets/ducks.webp?v=vivid-1'}
 function duck(i,x,y,flip,bob,m={}){const s=cell*.92*(m.scale||1),hop=m.hop||0;g.save();g.translate(x,y+Math.sin(bob)*s*.025-hop*s*.16);const front=m.front&&frontReady;if(m.look)flip=!flip;if(flip&&!front)g.scale(-1,1);if(m.rot&&!front){g.translate(0,s*.16);g.rotate(m.rot);g.translate(0,-s*.16)}
  oval(0,s*.26,s*.37,s*.075,'#254e4840');
  if(atlasReady||front){
@@ -258,7 +258,7 @@ function rock(c){const[x,y]=xy(c),s=cell;oval(x,y+s*.2,s*.38,s*.17,'#0003');oval
 function tuft(c,wet){const[x,y]=xy(c),s=cell,r=k=>((c*7919+k*104729+lv*31)%97)/97;
  for(let k=0;k<4;k++){const X=x+(k%2?1:-1)*s*(.36+r(k)*.07),Y=y+(k>1?1:-1)*s*(.36+r(k+5)*.07);if(!wet)circ(X,Y,s*(.018+r(k)*.018),'#a86f3f');else if(r(k+9)<.35){for(let a=0;a<5;a++)circ(X+Math.cos(a*TAU/5)*s*.032,Y+Math.sin(a*TAU/5)*s*.032,s*.024,'#fff');circ(X,Y,s*.022,'#ffc21a')}else{g.strokeStyle='#4f9130';g.lineWidth=s*.02;g.beginPath();g.moveTo(X-s*.03,Y-s*.04);g.lineTo(X,Y+s*.03);g.lineTo(X+s*.035,Y-s*.05);g.stroke()}}}
 function drawTerrain(wet){const n=L.n;
- for(let c=0;c<n*n;c++){const x=c%n,y=c/n|0,w=wet.has(c);const X=x*cell,Y=y*cell,s=cell,odd=(x+y)%2;g.fillStyle=w?'#8ab58b':'#bcaa85';g.fillRect(X,Y,s+1,s+1);rr(X+s*.018,Y+s*.018,s*.964,s*.964,s*.09,grad(X,Y+s*.5,s*.5,w?(odd?'#a9ce9d':'#b7d5a5'):(odd?'#d2bd97':'#dfc9a3'),w?(odd?'#83b38b':'#91bc91'):(odd?'#c0a47b':'#c8aa80')));if(!L.r.includes(c))tuft(c,w)}
+ for(let c=0;c<n*n;c++){const x=c%n,y=c/n|0,w=wet.has(c);const X=x*cell,Y=y*cell,s=cell,odd=(x+y)%2;g.fillStyle=w?'#4f9a34':'#a9743f';g.fillRect(X,Y,s+1,s+1);rr(X+s*.018,Y+s*.018,s*.964,s*.964,s*.09,grad(X,Y+s*.5,s*.5,w?(odd?'#86cb45':'#95d650'):(odd?'#d29654':'#dca260'),w?(odd?'#62ac37':'#70b93f'):(odd?'#b9793c':'#c38447')));if(!L.r.includes(c))tuft(c,w)}
  L.r.forEach(rock);
 }
 let bedCanvas=null,bedKey='',poolCanvas=null,poolKey='',tokenCanvas=null,tokenKey='';
@@ -284,7 +284,7 @@ function draw(){const n=L.n,wet=new Set();L.p.forEach((_,i)=>{ends(i).forEach(c=
   drawTerrain(wet);
   pp.forEach(p=>line(p,cell*.70,'#604f3b65'));pp.forEach((p,i)=>line(p,cell*.64,COL[i]));pp.forEach((p,i)=>line(p,cell*.46,soil(COL[i],.32)));pp.forEach((p,i)=>line(p,cell*.36,soil(COL[i],.49)));
  });
- const ww=L.p.map((p,i)=>full(i)?filled(i):[p[0]]);ww.forEach(p=>line(p,cell*.48,'#287e8d'));ww.forEach(p=>line(p,cell*.38,'#70cbd0'));ww.forEach(p=>line(p,cell*.12,'#b5ebe4aa'));
+ const ww=L.p.map((p,i)=>full(i)?filled(i):[p[0]]);ww.forEach(p=>line(p,cell*.48,'#0f7fc4'));ww.forEach(p=>line(p,cell*.38,'#2fc3ee'));ww.forEach(p=>line(p,cell*.12,'#c4f4ffaa'));
  ww.forEach((p,i)=>{if(full(i)&&fl[i]<1){const[x,y]=at2(p[p.length-1]);for(let k=0;k<5;k++){const a=time*9+k*1.257;circ(x+Math.cos(a)*cell*.17,y+Math.sin(a)*cell*.17,cell*.07,'#e2faff')}}});
  pp.forEach((p,i)=>{if(!full(i))return;const r=filled(i);g.setLineDash([cell*.01,cell*.25]);g.lineDashOffset=still?0:-time*cell*.35;line(r,cell*.17,'#0d5f8659');line(r,cell*.13,COL[i]);g.setLineDash([])});
  [poolCanvas,poolKey]=layer(poolCanvas,layoutKey,poolKey,()=>L.p.forEach((p,i)=>pool(i,ends(i)[1])));
