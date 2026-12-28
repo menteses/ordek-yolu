@@ -23,14 +23,14 @@ main{flex:1;display:flex;flex-direction:column;justify-content:center;padding-bl
 #info{display:flex;justify-content:space-between;font-weight:700;padding:0 4px 8px}
 #frame{background:#8a5a34;border-radius:26px;padding:10px;box-shadow:0 8px 0 #5d3a20,0 14px 0 #7fae3c}
 #c{display:block;width:100%;aspect-ratio:1;touch-action:none;border-radius:18px;cursor:pointer}
-#st[hidden]{display:flex!important;visibility:hidden}#st{display:flex;justify-content:center;gap:4px;height:54px;margin-top:18px}#st svg{width:54px;height:54px}.no{opacity:.25;filter:grayscale(1)}#grid small{display:flex;justify-content:center;height:17px}#grid small svg{width:17px;height:17px}#tm.late{opacity:.5}
+#end{position:fixed;inset:0;z-index:3;display:flex;padding:16px;overflow:auto;background:#17350fa6}#card{margin:auto;width:min(100%,340px);background:#fffbe9;border-radius:26px;padding:20px;text-align:center;box-shadow:0 8px 0 #6f9d33;animation:pop .35s ease-out}@keyframes pop{0%{transform:scale(.6)}70%{transform:scale(1.04)}}#stars svg{width:60px;height:60px;margin:0 2px}#card h2{margin:4px 0 10px;font-size:32px;line-height:1.05}#why{list-style:none;margin:0 0 16px;padding:0;text-align:left}#why li{display:flex;align-items:center;gap:8px;padding:3px 0}#why svg{width:24px;height:24px;flex:none}#two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}#two button{background:#e8f4cd;border-radius:16px;box-shadow:0 4px 0 #6f9d33}#card #next{width:100%;border-radius:18px}.no{opacity:.25;filter:grayscale(1)}#grid small{display:flex;justify-content:center;height:17px}#grid small svg{width:17px;height:17px}#tm.late{opacity:.5}
 #msg{min-height:48px;margin:6px 0 0;text-align:center;text-wrap:balance}
 footer{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding-bottom:22px}
 footer button{background:#fffbe9;border-radius:18px;box-shadow:0 5px 0 #6f9d33}
 button:active{transform:translateY(3px)}
-#next{grid-column:1/-1;background:#e2542f;color:#fff;font-size:21px;min-height:58px;box-shadow:0 5px 0 #9c3417}
-[hidden]{display:none!important}#next[hidden]{display:block!important;visibility:hidden}
-#pick{position:absolute;inset:0;background:#2f6b2a;color:#fff;z-index:2;padding:20px 16px;overflow:auto}
+#next{background:#e2542f;color:#fff;font-size:21px;min-height:58px;box-shadow:0 5px 0 #9c3417}
+[hidden]{display:none!important}
+#pick{position:absolute;inset:0;background:#2f6b2a;color:#fff;z-index:4;padding:20px 16px;overflow:auto}
 #pick>div{max-width:520px;margin:auto}
 #pick h2{font-size:32px;line-height:1.05;margin:0 0 18px}
 #grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:20px}
@@ -42,8 +42,9 @@ button:active{transform:translateY(3px)}
 <svg id="hills" viewBox="0 0 400 130" preserveAspectRatio="none" aria-hidden="true"><path d="M0 70Q70 5 150 60T310 40T400 60V130H0Z" fill="#c5e58a"/><path d="M0 100Q90 50 190 95T400 80V130H0Z" fill="#a9d65c"/></svg>
 <header><h1>Ördek Yolu</h1><button id="snd" aria-pressed="true">Ses açık</button><button id="lv">Bölümler</button></header>
 <main><div id="info"><span id="t1"></span><span id="tm"></span><span id="t2"></span></div>
-<div id="frame"><canvas id="c" aria-label="Oyun tahtası"></canvas></div><div id="st" role="img" hidden></div><p id="msg" aria-live="polite"></p></main>
-<footer><button id="next" hidden>Sonraki bölüm</button><button id="undo">Geri al</button><button id="hint">İpucu</button><button id="reset">Baştan</button></footer>
+<div id="frame"><canvas id="c" aria-label="Oyun tahtası"></canvas></div><p id="msg" aria-live="polite"></p></main>
+<footer><button id="undo">Geri al</button><button id="hint">İpucu</button><button id="reset">Baştan</button></footer>
+<div id="end" role="dialog" aria-modal="true" aria-labelledby="ct" hidden><div id="card"><div id="stars" role="img"></div><h2 id="ct"></h2><ul id="why"></ul><button id="next"></button><div id="two"><button id="cRe">Tekrar oyna</button><button id="cMap">Bölümler</button></div></div></div>
 <section id="pick" hidden><div><h2>Bölüm seç</h2><div id="grid"></div><button id="close">Oyuna dön</button><button id="toHome">Giriş ekranı</button></div></section>
 </div>
 <style>
@@ -141,14 +142,14 @@ const plop=()=>tone(260+Math.random()*80,520,.07);
 const quack=()=>{tone(520,300,.12,'sawtooth',.06);tone(480,260,.14,'sawtooth',.06,.15)};
 const cheer=()=>[523,659,784,1047].forEach((f,i)=>tone(f,f,.25,'triangle',.12,.3+i*.12));
 
-function load(i,keep){lv=(i%LEVELS.length+LEVELS.length)%LEVELS.length;L=LEVELS[lv];paths=keep||L.p.map(()=>[]);pos=L.p.map(()=>0);go=0;fl=L.p.map(()=>0);hist=[];el=0;run=hinted=false;$('st').hidden=true;won=false;drag=-1;$('next').hidden=true;$('pick').hidden=true;size();save();refresh()}
+function load(i,keep){lv=(i%LEVELS.length+LEVELS.length)%LEVELS.length;L=LEVELS[lv];paths=keep||L.p.map(()=>[]);pos=L.p.map(()=>0);go=0;fl=L.p.map(()=>0);hist=[];el=0;run=hinted=false;$('end').hidden=true;won=false;drag=-1;$('pick').hidden=true;size();save();refresh()}
 function clock(){const G=GOAL[L.n];$('tm').textContent=`${mmss(el)} / ${mmss(G)}`;$('tm').className=el>G?'late':'';$('tm').setAttribute('aria-label',`Süre ${mmss(el)}, hedef ${mmss(G)}`)}
 let tick=performance.now();setInterval(()=>{const n=performance.now(),d=Math.min(1,(n-tick)/1000);tick=n;if(run&&!won&&!document.hidden&&$('home').hidden&&$('pick').hidden){el+=d;clock()}},200);
 function refresh(){const tot=L.n*L.n-L.r.length,wet=new Set(paths.filter((_,i)=>full(i)).flat()).size,k=L.p.filter((_,i)=>full(i)).length;
  clock();$('t1').textContent=`Bölüm ${lv+1} / ${LEVELS.length}`;$('t2').textContent=`Bahçe %${Math.round(wet/tot*100)} yeşil`;
  let m='Ördekten başla, parmağını sürükleyerek aynı renkteki havuza su yolu aç.';
- if(k===L.p.length&&wet===tot){m='Bütün yollar açıldı, ördekler yola çıktı!';if(!won){won=true;go=0;run=false;const got=1|(hinted?0:2)|(el<=GOAL[L.n]?4:0);done[lv]=(+done[lv]||0)|got;if(!hinted&&(!best[lv]||el<best[lv]))best[lv]=Math.round(el*10)/10;save();$('st').innerHTML=starRow(got);$('st').dataset.k=got;quack()}}
- else{if(won){won=false;go=0;$('st').hidden=true;$('next').hidden=true}if(k===L.p.length)m='Yollar hazır ama kuru toprak kaldı. Yolları dolaştır, her kareyi sula.';else if(k)m=`${k} / ${L.p.length} yol hazır, ördekler bekliyor.`}
+ if(k===L.p.length&&wet===tot){m='Bütün yollar açıldı, ördekler yola çıktı!';if(!won){won=true;go=0;run=false;const got=1|(hinted?0:2)|(el<=GOAL[L.n]?4:0);done[lv]=(+done[lv]||0)|got;if(!hinted&&(!best[lv]||el<best[lv]))best[lv]=Math.round(el*10)/10;save();$('end').dataset.k=got;quack()}}
+ else{if(won){won=false;go=0;$('end').hidden=true}if(k===L.p.length)m='Yollar hazır ama kuru toprak kaldı. Yolları dolaştır, her kareyi sula.';else if(k)m=`${k} / ${L.p.length} yol hazır, ördekler bekliyor.`}
  $('msg').textContent=m;$('undo').disabled=!hist.length||won;wake()}
 const snap=()=>{hist.push(JSON.stringify(paths));if(hist.length>60)hist.shift()};
 
@@ -178,6 +179,7 @@ $('goLv').onclick=()=>{home(false);$('lv').click()};$('goSnd').onclick=()=>$('sn
 $('lv').onclick=()=>{$('grid').innerHTML=LEVELS.map((_,i)=>`<button data-i="${i}" aria-label="Bölüm ${i+1}${done[i]?', bitti':''}" class="${done[i]?'ok':''} ${i===lv?'cur':''}">${i+1}<small>${done[i]?starRow(+done[i]):''}</small></button>`).join('');$('pick').hidden=false};
 $('grid').onclick=e=>{const b=e.target.closest('button');if(b)load(+b.dataset.i)};
 $('close').onclick=()=>$('pick').hidden=true;
+$('cRe').onclick=()=>load(lv);$('cMap').onclick=()=>$('lv').click();
 
 // ---- çizim ----
 const xy=c=>[(c%L.n+.5)*cell,((c/L.n|0)+.5)*cell];
@@ -217,7 +219,10 @@ function draw(){const n=L.n,wet=new Set();L.p.forEach((_,i)=>{ends(i).forEach(c=
  L.p.forEach((p,i)=>{const r=full(i)?route(i):p,k=Math.min(pos[i],r.length-1),a=Math.floor(k),b=Math.min(a+1,r.length-1),f=k-a;const[x1,y1]=xy(r[a]),[x2,y2]=xy(r[b]);let fl=x2<x1;if(a===b||x1===x2)fl=x1>S/2;duck(i,x1+(x2-x1)*f,y1+(y2-y1)*f,fl,still?0:time*3+i)})}
 function frame(t){raf=0;const d=Math.min(.05,(t-last)/1000||0);last=t;time+=d;let mv=false;L.p.forEach((_,i)=>{if(!full(i))fl[i]=0;else if(fl[i]<1){fl[i]=still?1:Math.min(1,fl[i]+d*9/Math.max(5,paths[i].length));mv=true}});if(won&&go<1&&fl.every(v=>v>=1)){go=still?1:Math.min(1,go+d/2.6);mv=true;if(go===1)arrive()}const q=go*go*(3-2*go);L.p.forEach((_,i)=>pos[i]=won?q*(paths[i].length-1):0);draw();if(!still||mv)wake()}
 // Bütün ördekler aynı anda havuza varınca
-function arrive(){const k=+$('st').dataset.k,G=mmss(GOAL[L.n]);$('st').hidden=false;$('st').setAttribute('aria-label',[1,2,4].filter(v=>k&v).length+' yıldız');$('msg').textContent=k===7?`Harika! ${mmss(el)} sürede, ipucu almadan.`:!(k&4)&&!(k&2)?`Bitti! ${G} altında ve ipucusuz dene.`:k&4?'Bitti! İpucu almazsan bir yıldız daha var.':`Bitti! Süre ${mmss(el)}. ${G} altında bir yıldız daha var.`;$('next').hidden=false;cheer()}
+function arrive(){const k=+$('end').dataset.k,G=mmss(GOAL[L.n]),n=[1,2,4].filter(v=>k&v).length,fin=lv+1===LEVELS.length;
+ $('stars').innerHTML=starRow(k);$('stars').setAttribute('aria-label',n+' / 3 yıldız');$('ct').textContent=n===3?'Harika!':n===2?'Çok iyi!':'Bitti!';
+ $('why').innerHTML=[[1,'Bölümü bitirdin'],[2,'İpucu almadan'],[4,`${G} altında (süren ${mmss(el)})`]].map(([v,x])=>`<li>${STAR.replace('CL',k&v?'':'no')}<span>${x}</span></li>`).join('');
+ $('next').textContent=fin?'Baştan başla':'Sonraki bölüm';$('end').hidden=false;$('msg').textContent='Ördekler havuzda!';$('next').focus({preventScroll:true});cheer()}
 function wake(){if(!raf&&$('home').hidden)raf=requestAnimationFrame(frame)}
 function size(){const w=cv.clientWidth,r=Math.min(2,devicePixelRatio||1);if(!w)return;S=w;cell=S/L.n;cv.width=cv.height=Math.round(w*r);g.setTransform(cv.width/w,0,0,cv.width/w,0,0);wake()}
 function boot(d){d=d||{};sndTxt();const ok=d.paths&&LEVELS[d.lv]&&d.paths.length===LEVELS[d.lv].p.length;load(ok?d.lv:lv,ok?d.paths:null);const ro=new ResizeObserver(size);ro.observe(cv);home(!ok||d.home===true)}
