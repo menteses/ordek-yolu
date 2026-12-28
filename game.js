@@ -71,7 +71,7 @@ function syncClock(){const n=performance.now();if(activeClock)el+=Math.max(0,(n-
 setInterval(syncClock,200);
 function refresh(){const tot=L.n*L.n-L.r.length,wet=new Set(paths.filter((_,i)=>full(i)).flat()).size,k=L.p.filter((_,i)=>full(i)).length;
  syncClock();L.p.forEach((_,i)=>{if(!full(i))fl[i]=0});$('t1').textContent=`Bölüm ${lv+1} / ${LEVELS.length}`;$('t2').textContent=`Bahçe %${Math.round(wet/tot*100)} yeşil`;
- $('dots').innerHTML=L.p.map((_,i)=>`<i class="${full(i)?'ok':''}" style="--c:${COL[i]}"><span>${SHAPES[i]}</span>${full(i)?'<b>✓</b>':''}</i>`).join('');
+ $('dots').innerHTML=L.p.map((_,i)=>`<i class="${full(i)?'ok':''}${drag===i&&!won?' selected':''}" style="--c:${COL[i]}"><span>${SHAPES[i]}</span>${full(i)?'<b>✓</b>':''}</i>`).join('');
  let m='Ördeği aynı renk ve işaretli havuza sürükle.';
  if(k===L.p.length&&wet===tot){m='Bahçe yemyeşil! Ördekler yola çıktı.';if(!won){won=true;go=0;run=false;syncClock();const got=1|(hinted?0:2)|(el<=GOAL[L.n]?4:0);done[lv]=(+done[lv]||0)|got;if(!hinted&&(!Number.isFinite(best[lv])||el<best[lv]))best[lv]=Math.round(el*10)/10;save();$('end').dataset.k=got;quack()}}
  else{if(won){won=false;go=0;$('end').hidden=true}if(k===L.p.length)m=`Az kaldı! ${tot-wet} kare hâlâ kuru. Yolları dolaştır.`;else if(k)m=`Güzel! ${L.p.length-k} ördek daha yol bekliyor.`}
@@ -79,7 +79,7 @@ function refresh(){const tot=L.n*L.n-L.r.length,wet=new Set(paths.filter((_,i)=>
 const snap=()=>{hist.push(JSON.stringify(paths));if(hist.length>60)hist.shift()};
 
 function start(c){if(won||!Number.isInteger(c))return false;const e=endOf(c),o=paths.findIndex(p=>p.includes(c));if(e<0&&o<0)return false;snap();dragMoved=false;
- if(e>=0){drag=e;paths[e]=[c]}else{drag=o;paths[o]=paths[o].slice(0,paths[o].indexOf(c)+1)}plop();refresh();return true}
+ if(e>=0){drag=e;paths[e]=[c]}else{drag=o;paths[o]=paths[o].slice(0,paths[o].indexOf(c)+1)}selectedSince=time;plop();refresh();return true}
 function step(c){if(drag<0||won||!Number.isInteger(c)||c<0||c>=L.n*L.n)return false;const i=drag,p=paths[i],h=p[p.length-1];if(c===h)return true;if(!near(c,h))return false;
  const k=p.indexOf(c);if(k>=0){dragMoved=run=true;paths[i]=p.slice(0,k+1);refresh();return true}
  if(full(i)||L.r.includes(c))return false;const e=endOf(c);if(e>=0&&e!==i)return false;
@@ -136,7 +136,7 @@ function pool(i,c){const[x,y]=xy(c),s=cell;oval(x,y+s*.09,s*.45,s*.38,'#37554835
 // One compact, pre-rendered seven-colour atlas; no canvas filter support needed.
 const duckAtlas=typeof Image!=='undefined'?new Image():null;let atlasReady=false;
 if(duckAtlas){duckAtlas.onload=()=>{atlasReady=duckAtlas.naturalWidth===1792&&duckAtlas.naturalHeight===256;wake()};duckAtlas.src='assets/ducks.webp?v=illustrated-1'}
-function duck(i,x,y,flip,bob,m={}){const s=cell*.92,hop=m.hop||0;g.save();g.translate(x,y+Math.sin(bob)*s*.025-hop*s*.16);if(m.look)flip=!flip;if(flip)g.scale(-1,1);if(m.rot){g.translate(0,s*.16);g.rotate(m.rot);g.translate(0,-s*.16)}
+function duck(i,x,y,flip,bob,m={}){const s=cell*.92*(m.scale||1),hop=m.hop||0;g.save();g.translate(x,y+Math.sin(bob)*s*.025-hop*s*.16);if(m.look)flip=!flip;if(flip)g.scale(-1,1);if(m.rot){g.translate(0,s*.16);g.rotate(m.rot);g.translate(0,-s*.16)}
  oval(0,s*.26,s*.37,s*.075,'#254e4840');
  if(atlasReady){
   const d=s*1.05,k=1+Math.abs(m.flap||0)*.05;g.drawImage(duckAtlas,i*256,0,256,256,-d*.5,-d*.53,d,d*k);
@@ -156,11 +156,48 @@ function duck(i,x,y,flip,bob,m={}){const s=cell*.92,hop=m.hop||0;g.save();g.tran
   else for(let k=0;k<2;k++){const t=(time*.45+k*.5+i*.13)%1;g.globalAlpha=1-t;g.font=`800 ${s*(.16+t*.14)}px "Baloo 2",sans-serif`;g.lineWidth=s*.05;g.strokeStyle='#3a2a18';const zx=x+s*(.2+t*.2),zy=Math.max(s*.12,y-s*(.3+t*.35));g.strokeText('z',zx,zy);g.fillStyle='#fff';g.fillText('z',zx,zy)}
   g.restore()}}
 // Quiet idle motion keeps the path and matching token legible even on 7×7 boards.
-let touched=0;
-function mood(i,ok){if(still||won||drag>=0)return{};const t=(time+i*.41)%3.2,blink=(time+i*1.3)%3.7<.14;
+let touched=0,selectedSince=0;
+// Face the player's actual drawn path, not the hidden solution. A path
+// drawn from the pool does not start at the duck until it reaches that duck.
+function facing(i,fallback){
+ const start=ends(i)[0],target=ends(i)[1],p=route(i),n=L.n;
+ const attached=p[0]===start;
+ let next=attached?p[1]:undefined;
+ if(next===undefined&&drag===i&&paths[i].length)
+  next=paths[i][paths[i].length-1];
+ if(next===undefined||next===start)next=target;
+ const dx=next%n-start%n,dy=(next/n|0)-(start/n|0);
+ // The atlas has left/right profile sprites; vertical direction is signalled
+ // with a slight lean instead of inventing a front/back image.
+ let horizontal=dx;
+ if(!horizontal&&attached)for(let k=1;k<p.length;k++){horizontal=p[k]%n-start%n;if(horizontal)break}
+ if(!horizontal)horizontal=target%n-start%n;
+ return {flip:horizontal?horizontal<0:fallback,vertical:dx===0?Math.sign(dy):0};
+}
+function mood(i,ok){
+ if(won)return{};
+ if(drag===i){
+  if(still)return{scale:1.04,selected:true};
+  const age=Math.max(0,time-selectedSince),pop=age<.32?Math.sin(age/.32*Math.PI):0;
+  const f=facing(i,false);
+  return{selected:true,scale:1.045+pop*.025,hop:.03+pop*.18,rot:f.vertical*.055+Math.sin(age*4)*.018,flap:.10+pop*.20};
+ }
+ if(still||drag>=0)return{};
+ const t=(time+i*.41)%3.2,blink=(time+i*1.3)%3.7<.14;
  if(time-touched>18)return{shut:blink};
  const hop=t<.42?Math.sin(t/.42*Math.PI)*(ok?.14:.065):0;
- return{shut:blink,hop,rot:Math.sin(time*2.1+i)*.025,flap:Math.sin(time*3.5+i)*.12}
+ return{shut:blink,hop,rot:Math.sin(time*2.1+i)*.025,flap:Math.sin(time*3.5+i)*.12};
+}
+function selectionRipple(x,y,i){
+ const s=cell,p=still?0:((time-selectedSince)*1.1)%1;
+ g.save();
+ // A soft water-like ring behind the active duck, no shape over its feathers.
+ oval(x,y+s*.03,s*.445,s*.395,'#fff5c34d');
+ g.strokeStyle='#fffbed';g.lineWidth=s*.032;
+ g.beginPath();g.ellipse(x,y+s*.035,s*.405,s*.365,0,0,TAU);g.stroke();
+ if(!still){g.globalAlpha=.55*(1-p);g.strokeStyle=COL[i];g.lineWidth=s*.016;
+  g.beginPath();g.ellipse(x,y+s*.035,s*(.405+p*.055),s*(.365+p*.05),0,0,TAU);g.stroke()}
+ g.restore();
 }
 // Matching tokens belong to the terrain, not the duck illustration.
 function endpointToken(i,c){const[x,y]=xy(c),s=cell,bx=x+s*.345,by=y+s*.345,r=s*.131;
@@ -203,9 +240,11 @@ function draw(){const n=L.n,wet=new Set();L.p.forEach((_,i)=>{ends(i).forEach(c=
  L.p.forEach((p,i)=>{const r=won?route(i):[p[0]],k=Math.min(pos[i],r.length-1),a=Math.floor(k),b=Math.min(a+1,r.length-1),f=k-a;
   const[x1,y1]=xy(r[a]),[x2,y2]=xy(r[b]),x=x1+(x2-x1)*f,y=y1+(y2-y1)*f;
   let flip=x1>S/2;
+  if(!won&&(drag===i||paths[i].length>1))flip=facing(i,flip).flip;
   if(won)for(let j=a;j<r.length-1;j++){const d=r[j+1]%n-r[j]%n;if(d){flip=d<0;break}}
   if(won&&go>0&&go<1)swimWake(x,y,x2-x1,y2-y1);
-  duck(i,x,y,flip,still?0:time*2.4+i,mood(i,full(i)))
+  const m=mood(i,full(i));if(m.selected)selectionRipple(x,y,i);
+  duck(i,x,y,flip,still||drag>=0?0:time*2.4+i,m)
  });
  if(!won||go===0)L.p.forEach((_,i)=>ends(i).forEach(c=>endpointToken(i,c)));
 }

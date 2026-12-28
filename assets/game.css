@@ -73,3 +73,6 @@ footer button .action-icon{font-family:system-ui,sans-serif;font-size:21px;line-
  #card{padding:19px}
  #card h2{font-size:29px}
 }
+
+/* The active match is echoed in the existing progress strip. */
+#dots i.selected{outline:2px solid #3b786a;outline-offset:2px}

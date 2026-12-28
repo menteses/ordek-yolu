@@ -2,16 +2,16 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const source=fs.readFileSync(path.join(__dirname,'../game.js'),'utf8');
-function game(data={}){
+function game(data={},reduced=true){
  const nodes=new Map(),events={},winEvents={},storage={ 'ordek-yolu':JSON.stringify(data) };
  let now=0;
  const gradient={addColorStop(){}};
  const ctx=new Proxy({}, {get:(o,k)=>k in o?o[k]:k==='createLinearGradient'||k==='createRadialGradient'?()=>gradient:()=>{},set:(o,k,v)=>(o[k]=v,true)});
  function node(id){if(!nodes.has(id))nodes.set(id,{id,hidden:['end','pick'].includes(id),dataset:{},style:{},clientWidth:400,events:{},setAttribute(){},focus(){},getContext:()=>ctx,getBoundingClientRect:()=>({left:0,top:0,width:400,height:400}),addEventListener(t,f){this.events[t]=f},setPointerCapture(){},click(){this.onclick?.()}});return nodes.get(id)}
  const document={hidden:false,getElementById:node,querySelector:node,addEventListener(t,f){events[t]=f}};
- const sandbox={console,document,window:{addEventListener(t,f){winEvents[t]=f}},matchMedia:()=>({matches:true}),performance:{now:()=>now},localStorage:{getItem:k=>storage[k]||null,setItem:(k,v)=>storage[k]=v},setInterval(){},requestAnimationFrame:()=>1,devicePixelRatio:1,ResizeObserver:class{observe(){}}};
+ const sandbox={console,document,window:{addEventListener(t,f){winEvents[t]=f}},matchMedia:()=>({matches:reduced}),performance:{now:()=>now},localStorage:{getItem:k=>storage[k]||null,setItem:(k,v)=>storage[k]=v},setInterval(){},requestAnimationFrame:()=>1,devicePixelRatio:1,ResizeObserver:class{observe(){}}};
  vm.createContext(sandbox);
- const expose=`window.api={load,home,start,step,moveTo,finishDrag,draw,frame,refresh,syncClock,save,validPaths,at,full,route,filled,levels:LEVELS,state:()=>({lv,paths,won,fl,pos,el,hinted,run,drag,pointer,done,best,activeClock}),stop:()=>{raf=0}};`;
+ const expose=`window.api={load,home,start,step,moveTo,finishDrag,draw,frame,refresh,syncClock,save,validPaths,at,full,route,filled,facing,mood,levels:LEVELS,state:()=>({lv,paths,won,fl,pos,el,hinted,run,drag,pointer,done,best,activeClock}),stop:()=>{raf=0}};`;
  vm.runInContext(source.replace(/}\s*$/,expose+'}'),sandbox);
  const api=sandbox.window.api;
  const state=()=>JSON.parse(JSON.stringify(api.state()));
@@ -104,4 +104,25 @@ test('restored illustrated duck atlas contains seven transparent 256px sprites',
  assert(b[20]&0x10,'alpha flag is set');
  assert.equal(b.readUIntLE(24,3)+1,7*256);
  assert.equal(b.readUIntLE(27,3)+1,256);
+});
+
+test('active duck reacts and faces a drawn path without changing other ducks',()=>{
+ const g=game({},false);g.api.home(false);
+ assert.equal(g.api.start(10),true);
+ assert.equal(g.api.mood(0,false).selected,true);
+ assert.equal(g.api.mood(1,false).selected,undefined);
+ assert(g.api.step(9));assert.equal(g.api.facing(0,false).flip,true);
+ g.api.draw();g.api.finishDrag();assert.equal(g.api.mood(0,false).selected,undefined);
+ assert.equal(g.api.facing(0,false).flip,true);
+ // The first step points right after restarting the same duck.
+ assert(g.api.start(10));assert(g.api.step(11));assert.equal(g.api.facing(0,true).flip,false);
+ g.api.finishDrag(false);assert.equal(g.api.facing(0,false).flip,true);
+});
+test('reverse drawing and vertical paths keep the selected duck direction meaningful',()=>{
+ const g=game();g.api.home(false);
+ assert(g.api.start(1));assert.equal(g.api.mood(0,false).selected,true);
+ assert(g.api.step(5));assert(g.api.step(9));assert(g.api.step(10));
+ assert.equal(g.api.facing(0,false).flip,true);g.api.finishDrag();
+ assert(g.api.start(0));assert(g.api.step(4));assert.equal(g.api.facing(2,false).vertical,1);
+ g.api.finishDrag();assert.equal(g.api.mood(0,false).selected,undefined);
 });
