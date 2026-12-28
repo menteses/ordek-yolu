@@ -1,0 +1,60 @@
+/* Duckstream — warm, tactile garden design */
+:root{--ink:#203e37;--deep:#245f56;--paper:#fdfcf3;--muted:#66877a;--accent:#facb64;color-scheme:light}
+html,body{margin:0;min-height:100%;height:100%}
+body{font:500 16px/1.35 "Baloo 2","Trebuchet MS",sans-serif;background:#d7e9dc;color:var(--ink)}
+#app{min-height:100dvh;background:radial-gradient(ellipse at 50% 0%,#f3f8ed 0%,#dcebd9 50%,#b8d4b7 100%);overflow:hidden}
+#hills{display:none}
+header,main,footer{width:min(100%,560px);padding-inline:20px}
+header{padding-top:max(16px,env(safe-area-inset-top));gap:8px;min-height:76px}
+h1{font-size:clamp(24px,6vw,37px);letter-spacing:-1.4px;color:#235c50;line-height:1;flex:1}
+header button{min-width:46px;min-height:44px;padding:0 12px;border-radius:14px;background:#ffffffb8;box-shadow:0 2px 6px #26584913;border:1px solid #fff;color:#35675a;font-size:14px}
+button:focus-visible{outline:3px solid #1c776e;outline-offset:3px}
+button:active{transform:translateY(2px)}
+button:disabled{opacity:.5;cursor:default;transform:none}
+main{justify-content:center;gap:14px;padding-block:10px 12px}
+#info{padding:0;display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;align-items:center;font-weight:700;font-size:13px;color:#315c50}
+#info span{white-space:nowrap;text-align:center;background:#f7faf3c9;border:1px solid #ffffffd9;padding:8px 4px;border-radius:12px}
+#info #t1{text-align:center}#info #tm{font-variant-numeric:tabular-nums}#info #t2{text-align:center}
+#frame{background:#f6f4e5;padding:8px;border:1px solid #fff;border-radius:22px;box-shadow:0 12px 24px #345f4830,0 2px 0 #b4c8ab;position:relative}
+#c{border-radius:15px;box-shadow:inset 0 0 0 1px #244e3440;display:block}
+#tip{margin-top:0;background:#fdfcf3e8;border:1px solid #fff;border-radius:19px;box-shadow:0 4px 12px #2b584514;padding:12px 15px;gap:7px}
+#dots{gap:10px}
+#dots i{width:24px;height:24px;border-width:3px;background:#fff;border-radius:9px;box-shadow:0 1px 3px #263b3730;line-height:18px;font-size:15px}
+#msg{font-size:15px;min-height:39px;margin:0;font-weight:600;color:#49665a}
+footer{gap:10px;padding-bottom:max(18px,env(safe-area-inset-bottom));padding-top:3px}
+footer button{background:#fcfdf5;border:1px solid #fff;border-radius:16px;box-shadow:0 4px 0 #a1bda4,0 7px 10px #3f634414;min-height:58px;font-weight:700;display:grid;place-content:center;gap:2px;font-size:14px;color:#31594d}
+footer button .action-icon{font-family:system-ui,sans-serif;font-size:21px;line-height:1;font-weight:600}
+#hint{background:#ffe4a1;border-color:#fff0ca;color:#684f25;box-shadow:0 4px 0 #d6b975,0 7px 10px #6e5a2414}
+#end{background:#173e36b0;backdrop-filter:blur(6px)}
+#card{width:min(100%,360px);padding:27px;background:#fcfaf0;border-radius:29px;color:#254a3f;box-shadow:0 18px 54px #123d3c50;border:1px solid #fff}
+#card h2{font-size:34px;letter-spacing:-.8px}
+#why{color:#42685b}#why li{background:#eaf0e1;border-radius:12px;padding:9px 10px;margin:6px 0}
+#next{background:#246d5e;color:#fff;box-shadow:0 4px 0 #174c43;border:1px solid #4a8b7b}
+#two button{background:#e6eee1;box-shadow:none;color:#315c50}
+#pick{background:linear-gradient(165deg,#e8f1e3,#b9d4bb);color:#234d42;padding-top:max(24px,env(safe-area-inset-top))}
+#pick h2{font-size:33px;letter-spacing:-1px}
+#grid{gap:10px}
+#grid button{min-height:74px;background:#fdfcf3;color:#315b4f;border:1px solid #fff;box-shadow:0 3px 0 #9dbca5}
+#grid .ok{background:#2c7868;color:#fff;border-color:#599d8c;box-shadow:0 3px 0 #205b4f}
+#grid .cur{outline:3px solid #e7ad46;outline-offset:2px}
+#close,#toHome{background:#fcfaf0;color:#275b4e;border:1px solid #fff;box-shadow:0 3px 0 #9dbca5}
+#toHome{background:transparent;border-color:#88b299;box-shadow:none}
+#home{background:#17594f url("pond-cover.webp") center center/cover no-repeat;isolation:isolate}
+#home::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#e5f0db99 0%,#d4e8d429 29%,transparent 48%,#12413900 60%,#0d3437d9 100%);z-index:-1}
+#home>svg{display:none}
+#home h2{margin:max(7dvh,35px) 0 0;font-size:clamp(44px,10vw,76px);line-height:.95;letter-spacing:-2.6px;color:#20594e;-webkit-text-stroke:0;filter:none;text-shadow:0 2px 0 #fff9;font-weight:800}
+#home .subtitle{position:relative;margin:10px 0 0;font-weight:700;color:#306455;letter-spacing:.12em;font-size:14px;text-transform:uppercase;text-shadow:0 1px 0 #fff9}
+#home nav{max-width:410px;padding:0 23px max(5dvh,env(safe-area-inset-bottom),28px);gap:11px}
+#home nav button{background:#f8f4e6;color:#265b50;box-shadow:0 4px 0 #c9d7bf,0 10px 24px #0c353b40;border-radius:16px;min-height:54px;border:1px solid #fff;font-size:16px}
+#home #goPlay{background:#ffce64;color:#493917;border:1px solid #ffedb6;box-shadow:0 5px 0 #d49f3e,0 10px 32px #0c353b60;font-size:24px;min-height:66px}
+@media(min-width:650px){#home{background-size:contain;background-color:#173e36}#home::before{background:linear-gradient(180deg,#e3f2d900,transparent 45%,#123d3600 68%,#123d36a3 100%)}#home h2{font-size:70px}}
+@media(max-width:370px){header,main,footer{padding-inline:12px}header button{padding-inline:8px}h1{font-size:23px}#info{font-size:11px;gap:4px}#home h2{font-size:45px}}
+@media(max-height:720px){header{min-height:58px}main{gap:8px;justify-content:flex-start;padding-block:8px}#frame{width:min(100%,calc(100dvh - 266px));min-width:min(100%,270px);align-self:center}#tip{padding:7px 12px}#msg{min-height:34px}footer button{min-height:48px}}
+@media(prefers-reduced-motion:reduce){button{transition:none}}
+
+/* Same geometric symbols on the board, pool and completion strip. */
+#dots i{position:relative;display:grid;place-items:center;color:#304a48;line-height:1}
+#dots i span{font-size:14px}
+#dots i.ok{background:var(--c);color:#203e37;text-shadow:none;border-color:var(--c)}
+#dots i b{position:absolute;right:-6px;top:-6px;display:grid;place-items:center;width:13px;height:13px;background:#246d5e;border:1px solid #fff;color:#fff;font-size:9px;line-height:1;border-radius:50%}
+#tm.late{opacity:1;color:#9b643d}

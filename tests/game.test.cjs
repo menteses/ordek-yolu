@@ -1,0 +1,86 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+const source=fs.readFileSync(path.join(__dirname,'../game.js'),'utf8');
+function game(data={}){
+ const nodes=new Map(),events={},winEvents={},storage={ 'ordek-yolu':JSON.stringify(data) };
+ let now=0;
+ const gradient={addColorStop(){}};
+ const ctx=new Proxy({}, {get:(o,k)=>k in o?o[k]:k==='createLinearGradient'||k==='createRadialGradient'?()=>gradient:()=>{},set:(o,k,v)=>(o[k]=v,true)});
+ function node(id){if(!nodes.has(id))nodes.set(id,{id,hidden:['end','pick'].includes(id),dataset:{},style:{},clientWidth:400,events:{},setAttribute(){},focus(){},getContext:()=>ctx,getBoundingClientRect:()=>({left:0,top:0,width:400,height:400}),addEventListener(t,f){this.events[t]=f},setPointerCapture(){},click(){this.onclick?.()}});return nodes.get(id)}
+ const document={hidden:false,getElementById:node,querySelector:node,addEventListener(t,f){events[t]=f}};
+ const sandbox={console,document,window:{addEventListener(t,f){winEvents[t]=f}},matchMedia:()=>({matches:true}),performance:{now:()=>now},localStorage:{getItem:k=>storage[k]||null,setItem:(k,v)=>storage[k]=v},setInterval(){},requestAnimationFrame:()=>1,devicePixelRatio:1,ResizeObserver:class{observe(){}}};
+ vm.createContext(sandbox);
+ const expose=`window.api={load,home,start,step,moveTo,finishDrag,draw,frame,refresh,syncClock,save,validPaths,at,full,route,filled,levels:LEVELS,state:()=>({lv,paths,won,fl,pos,el,hinted,run,drag,pointer,done,best,activeClock}),stop:()=>{raf=0}};`;
+ vm.runInContext(source.replace(/}\s*$/,expose+'}'),sandbox);
+ const api=sandbox.window.api;
+ const state=()=>JSON.parse(JSON.stringify(api.state()));
+ const click=id=>node(id).click();
+ function pointer(type,c,id=1){const n=api.levels[state().lv].n,cell=400/n;node('c').events[type]({pointerId:id,pointerType:'touch',button:0,clientX:c===null?-10:(c%n+.5)*cell,clientY:c===null?-10:((c/n|0)+.5)*cell,preventDefault(){}})}
+ return {api,state,node,click,pointer,document,events,winEvents,storage,advance(ms){now+=ms}};
+}
+test('all 20 original boards complete by direct path drawing and render their result',()=>{
+ const g=game();g.api.home(false);
+ assert.equal(g.api.levels.length,20);
+ for(let i=0;i<20;i++){
+  g.api.load(i);
+  const level=g.api.levels[i],used=new Set(level.r);
+  for(const q of level.p){
+   assert.equal(g.api.start(q[0]),true);
+   for(const [j,c] of q.entries()){assert(!used.has(c));used.add(c);if(j)assert(g.api.step(c))}
+   g.api.finishDrag();
+  }
+  assert.equal(used.size,level.n*level.n);assert(g.state().won);assert.equal(g.state().done[i]&1,1);
+  g.api.frame(100);assert.equal(g.node('end').hidden,false);g.api.draw();
+ }
+});
+test('hint solves every board, counts as hinted, and earns no hint-free star',()=>{
+ const g=game();g.api.home(false);
+ for(let i=0;i<20;i++){g.api.load(i);for(const _ of g.api.levels[i].p)g.click('hint');assert(g.state().won);assert(g.state().hinted);assert.equal(g.state().done[i]&2,0)}
+});
+test('pointer ownership: ignores another finger; tap preserves path; cancellation restores it',()=>{
+ const g=game();g.api.home(false);
+ g.pointer('pointerdown',10);g.pointer('pointermove',9,2);assert.deepEqual(g.state().paths[0],[10]);
+ g.pointer('pointermove',9);g.pointer('pointermove',5);g.pointer('pointerup',5,2);assert.equal(g.state().pointer,1);
+ g.pointer('pointerup',5);assert.deepEqual(g.state().paths[0],[10,9,5]);
+ g.pointer('pointerdown',10);g.pointer('pointerup',10);assert.deepEqual(g.state().paths[0],[10,9,5]);
+ g.pointer('pointerdown',10);g.pointer('pointermove',11);g.pointer('pointercancel',11);assert.deepEqual(g.state().paths[0],[10,9,5]);assert.equal(g.state().pointer,null);
+});
+test('out-of-board pointer cannot create an accidental edge channel',()=>{
+ const g=game();g.api.home(false);g.pointer('pointerdown',10);g.pointer('pointermove',9);g.pointer('pointermove',null);g.pointer('pointerup',null);assert.deepEqual(g.state().paths[0],[10,9]);
+});
+test('crossing truncates the old path and undo restores both paths',()=>{
+ const g=game();g.api.home(false);g.api.start(10);g.api.step(9);g.api.step(5);g.api.finishDrag();
+ g.api.start(6);assert(g.api.step(5));g.api.finishDrag();
+ assert.deepEqual(g.state().paths.slice(0,2),[[10,9],[6,5]]);
+ g.click('undo');assert.deepEqual(g.state().paths.slice(0,2),[[10,9,5],[]]);
+});
+test('rejects wrong-colour endpoints, jumps and stones; reversible paths work',()=>{
+ const g=game();g.api.home(false);g.api.start(10);assert(!g.api.step(6));assert(!g.api.step(0));g.api.finishDrag();
+ for(const c of [1,5,9,10]){if(c===1)g.api.start(c);else assert(g.api.step(c))}g.api.finishDrag();assert(g.api.full(0));assert.deepEqual(Array.from(g.api.route(0)),[10,9,5,1]);
+ const index=g.api.levels.findIndex(l=>l.r.length);g.api.load(index);
+ const level=g.api.levels[index];const [rock]=level.r;const route=level.p.find(q=>q.some(c=>Math.abs(c%level.n-rock%level.n)+Math.abs((c/level.n|0)-(rock/level.n|0))===1));
+ g.api.start(route[0]);for(const c of route.slice(1)) {const h=g.state().paths[level.p.indexOf(route)].at(-1);if(Math.abs(h%level.n-rock%level.n)+Math.abs((h/level.n|0)-(rock/level.n|0))===1){assert(!g.api.step(rock));break}g.api.step(c)}
+});
+test('timer excludes level menu, background and home; restart resets hint and elapsed time',()=>{
+ const g=game();g.api.home(false);g.api.start(10);g.api.step(9);g.api.finishDrag();g.advance(1234);g.api.syncClock();
+ assert.equal(g.state().el,1.234);g.click('lv');g.advance(5000);g.api.syncClock();assert.equal(g.state().el,1.234);
+ g.click('close');g.advance(1000);g.api.syncClock();assert.equal(g.state().el,2.234);
+ g.document.hidden=true;g.events.visibilitychange();g.advance(7000);g.api.syncClock();assert.equal(g.state().el,2.234);
+ g.document.hidden=false;g.events.visibilitychange();g.advance(2000);g.api.syncClock();assert.equal(g.state().el,4.234);
+ g.click('hint');assert(g.state().hinted);g.click('reset');assert.equal(g.state().el,0);assert.equal(g.state().hinted,false);assert(g.state().paths.every(p=>!p.length));
+});
+test('draft and records survive reload, invalid saved path is discarded',()=>{
+ const g=game({done:[3],best:[8],sound:false});g.api.home(false);g.api.load(1);g.click('hint');g.advance(1200);g.api.syncClock();g.winEvents.pagehide();
+ const saved=JSON.parse(g.storage['ordek-yolu']);const restored=game(saved);assert.equal(restored.state().lv,1);assert.deepEqual(restored.state().paths,g.state().paths);assert.equal(restored.state().el,1.2);assert(restored.state().hinted);assert.equal(restored.state().best[0],8);
+ const corrupt=game({...saved,draft:{...saved.draft,paths:[[999],[],[],[]]}});assert(corrupt.state().paths.every(p=>!p.length));
+});
+test('all-complete home play starts a fresh level, picker result interaction works',()=>{
+ const g=game({done:Array(20).fill(7),lv:19});g.click('goPlay');assert.equal(g.state().lv,0);g.click('lv');assert.equal(g.node('pick').hidden,false);g.click('close');assert.equal(g.node('pick').hidden,true);
+});
+test('existing level generator solver finds one solution for every board',()=>{
+ const gen=fs.readFileSync(path.join(__dirname,'../gen.js'),'utf8').split('const plan=')[0];
+ const levels=game().api.levels;
+ const results=vm.runInNewContext(gen+'\n'+JSON.stringify(levels)+'.map(l=>count(l.n,l.r,l.p))');
+ assert.equal(results.length,20);assert(results.every(n=>n===1));
+});

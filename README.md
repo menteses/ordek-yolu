@@ -1,4 +1,4 @@
-# Ördek Yolu
+# Duckstream — Gölet Bulmacası
 
 Aynı renkteki ördek ile havuzu su yoluyla birleştirdiğin bulmaca. 4x4'ten 7x7'ye 20 bölüm.
 
@@ -13,4 +13,12 @@ Aynı renkteki ördek ile havuzu su yoluyla birleştirdiğin bulmaca. 4x4'ten 7x
 
 ## Bölüm üretmek
 
-`node gen.js` tek çözümlü bölümler üretip `levels.json` dosyasına yazar. Çıktıyı `index.html` içindeki `LEVELS` dizisine yapıştır. Boyut, renk ve kaya sayısı `gen.js` içindeki `plan` dizisinde.
+`node gen.js` tek çözümlü bölümler üretip `levels.json` dosyasına yazar. Çıktıyı `game.js` içindeki `LEVELS` dizisine yapıştır. Boyut, renk ve kaya sayısı `gen.js` içindeki `plan` dizisinde.
+
+## Görsel tasarım
+
+Stiller `assets/game.css`, giriş illüstrasyonu `assets/pond-cover.webp` dosyasında; oyun içi karakter illüstrasyonu `assets/duck.webp` dosyasında. Yedi renkli, şeffaf 256×256 kareli sprite atlası `assets/ducks.webp` olarak oyuna yüklenir. Her ördek ve havuzun renk dışında kendi geometrik sembolü vardır. Atlas yüklenemezse canvas çizimi kullanılır. Eski ilerleme kayıtlarının anahtarı değiştirilmedi; yarım kalan bölümdeki yollar, süre ve ipucu durumu da kaydedilir.
+
+## Test
+
+`node --test tests/game.test.cjs` ile 20 bölümün çözümünü, ipuçlarını, dokunma ve yol çakışmalarını, geri alma, süre ve kayıt durumunu denetle.
