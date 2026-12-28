@@ -4,11 +4,12 @@ const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const source=fs.readFileSync(path.join(__dirname,'../game.js'),'utf8');
 function game(data={},reduced=true){
  const nodes=new Map(),events={},winEvents={},storage={ 'ordek-yolu':JSON.stringify(data) };
- let now=0;
+ let now=0;const perf={rectReads:0,stripWrites:0,layerPaints:0,screenPaints:0};
  const gradient={addColorStop(){}};
- const ctx=new Proxy({}, {get:(o,k)=>k in o?o[k]:k==='createLinearGradient'||k==='createRadialGradient'?()=>gradient:()=>{},set:(o,k,v)=>(o[k]=v,true)});
- function node(id){if(!nodes.has(id))nodes.set(id,{id,hidden:['end','pick'].includes(id),dataset:{},style:{},clientWidth:400,events:{},setAttribute(){},focus(){},getContext:()=>ctx,getBoundingClientRect:()=>({left:0,top:0,width:400,height:400}),addEventListener(t,f){this.events[t]=f},setPointerCapture(){},click(){this.onclick?.()}});return nodes.get(id)}
- const document={hidden:false,getElementById:node,querySelector:node,addEventListener(t,f){events[t]=f}};
+ const makeContext=layer=>new Proxy({}, {get:(o,k)=>k in o?o[k]:k==='createLinearGradient'||k==='createRadialGradient'?()=>gradient:k==='clearRect'?()=>{perf[layer?'layerPaints':'screenPaints']++}:()=>{},set:(o,k,v)=>(o[k]=v,true)});const ctx=makeContext(false);
+ function node(id){if(!nodes.has(id))nodes.set(id,{id,hidden:['end','pick'].includes(id),dataset:{},style:{},clientWidth:400,events:{},setAttribute(){},focus(){},getContext:()=>ctx,getBoundingClientRect:()=>{perf.rectReads++;return{left:0,top:0,width:400,height:400}},addEventListener(t,f){this.events[t]=f},setPointerCapture(){},click(){this.onclick?.()}});return nodes.get(id)}
+ const dots=node('dots');let markup='';Object.defineProperty(dots,'innerHTML',{get:()=>markup,set:v=>{markup=v;perf.stripWrites++}});
+ const document={hidden:false,getElementById:node,querySelector:node,createElement:()=>{const c=makeContext(true);return{width:0,height:0,getContext:()=>c}},addEventListener(t,f){events[t]=f}};
  const sandbox={console,document,window:{addEventListener(t,f){winEvents[t]=f}},matchMedia:()=>({matches:reduced}),performance:{now:()=>now},localStorage:{getItem:k=>storage[k]||null,setItem:(k,v)=>storage[k]=v},setInterval(){},requestAnimationFrame:()=>1,devicePixelRatio:1,ResizeObserver:class{observe(){}}};
  vm.createContext(sandbox);
  const expose=`window.api={load,home,start,step,moveTo,finishDrag,draw,frame,refresh,syncClock,save,validPaths,at,full,route,filled,facing,mood,levels:LEVELS,state:()=>({lv,paths,won,fl,pos,el,hinted,run,drag,pointer,done,best,activeClock}),stop:()=>{raf=0}};`;
@@ -16,8 +17,8 @@ function game(data={},reduced=true){
  const api=sandbox.window.api;
  const state=()=>JSON.parse(JSON.stringify(api.state()));
  const click=id=>node(id).click();
- function pointer(type,c,id=1){const n=api.levels[state().lv].n,cell=400/n;node('c').events[type]({pointerId:id,pointerType:'touch',button:0,clientX:c===null?-10:(c%n+.5)*cell,clientY:c===null?-10:((c/n|0)+.5)*cell,preventDefault(){}})}
- return {api,state,node,click,pointer,document,events,winEvents,storage,advance(ms){now+=ms}};
+ function pointer(type,c,id=1,samples=[]){const n=api.levels[state().lv].n,cell=400/n,point=c=>({clientX:c===null?-10:(c%n+.5)*cell,clientY:c===null?-10:((c/n|0)+.5)*cell});node('c').events[type]({pointerId:id,pointerType:'touch',button:0,...point(c),getCoalescedEvents:()=>samples.map(point),preventDefault(){}})}
+ return {api,state,node,click,pointer,document,events,winEvents,storage,perf,advance(ms){now+=ms}};
 }
 test('all 20 original boards complete by direct path drawing and render their result',()=>{
  const g=game();g.api.home(false);
@@ -125,4 +126,32 @@ test('reverse drawing and vertical paths keep the selected duck direction meanin
  assert.equal(g.api.facing(0,false).flip,true);g.api.finishDrag();
  assert(g.api.start(0));assert(g.api.step(4));assert.equal(g.api.facing(2,false).vertical,1);
  g.api.finishDrag();assert.equal(g.api.mood(0,false).selected,undefined);
+});
+
+test('static terrain, pool and token layers are reused while ducks animate',()=>{
+ const g=game({},false);g.api.home(false);g.api.draw();
+ const first=g.perf.layerPaints;assert.equal(first,3);
+ for(let i=0;i<20;i++)g.api.draw();
+ assert.equal(g.perf.layerPaints,first);
+ g.api.start(10);g.api.step(9);g.api.draw();
+ assert.equal(g.perf.layerPaints,first+1,'only changed channel/terrain is rebuilt');
+ g.api.draw();assert.equal(g.perf.layerPaints,first+1);
+});
+test('fast pointer batches use one geometry read and do not rebuild unchanged markers',()=>{
+ const g=game();g.api.home(false);
+ const before=g.perf.rectReads;g.pointer('pointerdown',10);
+ const writes=g.perf.stripWrites;
+ g.pointer('pointermove',5,1,[9]);
+ assert.deepEqual(g.state().paths[0],[10,9,5]);
+ assert.equal(g.perf.stripWrites,writes);
+ g.pointer('pointermove',1,1,[5]);g.pointer('pointerup',1);
+ assert(g.api.full(0));assert.equal(g.perf.rectReads,before+1);
+});
+test('idle rendering skips unnecessary high-refresh frames but input draws immediately',()=>{
+ const g=game({},false);g.api.home(false);g.api.frame(100);const base=g.perf.screenPaints;
+ g.api.frame(108);g.api.frame(116);g.api.frame(125);
+ assert.equal(g.perf.screenPaints,base);
+ g.api.frame(134);assert.equal(g.perf.screenPaints,base+1);
+ g.api.start(10);g.api.step(9);g.api.frame(142);assert.equal(g.perf.screenPaints,base+1);
+ g.api.frame(151);assert.equal(g.perf.screenPaints,base+2);
 });
