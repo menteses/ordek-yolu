@@ -183,6 +183,7 @@ $('close').onclick=()=>$('pick').hidden=true;
 const xy=c=>[(c%L.n+.5)*cell,((c/L.n|0)+.5)*cell];
 const circ=(x,y,r,f)=>{g.fillStyle=f;g.beginPath();g.arc(x,y,r,0,TAU);g.fill()};
 const oval=(x,y,a,b,f,r=0)=>{g.fillStyle=f;g.beginPath();g.ellipse(x,y,a,b,r,0,TAU);g.fill()};
+const soil=(c,k)=>{const h=s=>[1,3,5].map(i=>parseInt(s.slice(i,i+2),16)),a=h('#4f2c17'),b=h(c.length<7?'#ffffff':c);return`rgb(${a.map((v,i)=>Math.round(v+(b[i]-v)*k))})`};
 const at2=q=>Array.isArray(q)?q:xy(q);
 // Kanalın suyla dolmuş kısmı: ördekten havuza doğru
 function filled(i){const r=route(i),d=(r.length-1)*fl[i],k=Math.floor(d),o=r.slice(0,k+1);if(k<r.length-1){const[a,b]=xy(r[k]),[x,y]=xy(r[k+1]),f=d-k;o.push([a+(x-a)*f,b+(y-b)*f])}return o}
@@ -208,8 +209,8 @@ function draw(){const n=L.n,wet=new Set();L.p.forEach((_,i)=>{ends(i).forEach(c=
  for(let c=0;c<n*n;c++){const x=c%n,y=c/n|0,w=wet.has(c);g.fillStyle=w?((x+y)%2?'#8ccb4a':'#97d455'):((x+y)%2?'#c98f58':'#d49b63');g.fillRect(x*cell,y*cell,cell+1,cell+1);if(!L.r.includes(c))tuft(c,w)}
  L.r.forEach(rock);
  const pp=L.p.map((p,i)=>paths[i].length?paths[i]:[p[0]]);
- pp.forEach(p=>line(p,cell*.62,'#7a4b28'));pp.forEach(p=>line(p,cell*.5,'#4a2914'));pp.forEach(p=>line(p,cell*.36,'#5e3a21'));
- const ww=L.p.map((p,i)=>full(i)?filled(i):[p[0]]);ww.forEach(p=>line(p,cell*.52,'#2f9fce'));ww.forEach(p=>line(p,cell*.42,'#55c7ea'));
+ pp.forEach(p=>line(p,cell*.7,'#4a2914'));pp.forEach((p,i)=>line(p,cell*.64,COL[i]));pp.forEach((p,i)=>line(p,cell*.48,soil(COL[i],.22)));pp.forEach((p,i)=>line(p,cell*.36,soil(COL[i],.42)));
+ const ww=L.p.map((p,i)=>full(i)?filled(i):[p[0]]);ww.forEach(p=>line(p,cell*.48,'#2f9fce'));ww.forEach(p=>line(p,cell*.39,'#55c7ea'));
  ww.forEach((p,i)=>{if(full(i)&&fl[i]<1){const[x,y]=at2(p[p.length-1]);for(let k=0;k<5;k++){const a=time*9+k*1.257;circ(x+Math.cos(a)*cell*.17,y+Math.sin(a)*cell*.17,cell*.07,'#e2faff')}}});
  pp.forEach((p,i)=>{if(!full(i))return;const r=filled(i);g.setLineDash([cell*.01,cell*.25]);g.lineDashOffset=still?0:-time*cell*.35;line(r,cell*.17,'#0d5f8659');line(r,cell*.13,COL[i]);g.setLineDash([])});
  L.p.forEach((p,i)=>pool(i,ends(i)[1]));
