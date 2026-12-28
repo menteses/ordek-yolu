@@ -17,7 +17,17 @@ Aynı renkteki ördek ile havuzu su yoluyla birleştirdiğin bulmaca. 4x4'ten 7x
 
 ## Görsel tasarım
 
-Stiller `assets/game.css` dosyasında. Giriş ekranı ve oyun tahtası, `game.js` içindeki aynı ölçeklenebilir, mat kil estetiğindeki canvas karakter modelini kullanır. Ortak COL paleti ördek, havuz, kanal ve eşleşme etiketlerine uygulanır; özellikle üçgenli ördeğin kırmızı tonu havuzuyla tutarlıdır. Her çift için yüksek kontrastlı, karakterden ayrı geometrik etiketler renk körlüğü desteğini korur. Önceki WebP görselleri arşiv olarak depoda korunur, yeni tasarım ağ isteği gerektirmez. Eski ilerleme kayıtlarının anahtarı ve bulmaca kuralları değiştirilmedi.
+Stiller `assets/game.css` dosyasında. Profesyonel minyatür oyuncak görünümü için tek bir özgün Blender ördek modeli, yedi kil malzemesi ve aynı ışık düzeni kullanılır. `assets/clay-ducks.webp` 7×256 piksel kare içeren şeffaf atlas, `assets/clay-pond.webp` ise aynı 3B modelden hazırlanan giriş sahnesidir. Renk paleti render edilen orta tonları esas alır; ördek, havuz, kanal ve eşleşme etiketleri aynı renk ailesindedir. Renk körlüğü için yüksek kontrastlı eşleşme sembolleri ördeğin dışında korunur. Görseller yüklenemezse önceki canvas çizimleri ile devam edilir. İlerleme kayıtları ve bulmaca kuralları korunmuştur.
+
+Render kaynağı `tools/render_art.py` dosyasındadır. Blender 4.x (Cycles CPU) ve ImageMagick ile tekrar üretilebilir:
+
+```sh
+blender -b -t 6 --python tools/render_art.py -- /tmp/duckstream-art
+magick /tmp/duckstream-art/duck[0-6].png -crop 288x288+16+16 +repage -resize 256x256 +append -quality 88 assets/clay-ducks.webp
+magick /tmp/duckstream-art/cover.png -trim +repage -resize 610x610 -gravity center -background none -extent 640x640 -quality 89 assets/clay-pond.webp
+```
+
+Önceki görseller depoda arşiv olarak korunur. Yeni atlas ve sahne birlikte yaklaşık 46 KB boyutundadır; oyun sırasında 3B motor çalıştırılmaz.
 
 ## Test
 

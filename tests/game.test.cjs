@@ -84,3 +84,15 @@ test('existing level generator solver finds one solution for every board',()=>{
  const results=vm.runInNewContext(gen+'\n'+JSON.stringify(levels)+'.map(l=>count(l.n,l.r,l.p))');
  assert.equal(results.length,20);assert(results.every(n=>n===1));
 });
+
+test('original 3D atlas and cover have the expected transparent WebP dimensions',()=>{
+ const dimensions=name=>{
+  const b=fs.readFileSync(path.join(__dirname,'../assets',name));
+  assert.equal(b.toString('ascii',0,4),'RIFF');
+  assert.equal(b.toString('ascii',8,16),'WEBPVP8X');
+  assert(b[20]&0x10,'alpha flag is set');
+  return [b.readUIntLE(24,3)+1,b.readUIntLE(27,3)+1];
+ };
+ assert.deepEqual(dimensions('clay-ducks.webp'),[7*256,256]);
+ assert.deepEqual(dimensions('clay-pond.webp'),[640,640]);
+});

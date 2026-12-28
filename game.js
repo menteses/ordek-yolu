@@ -24,7 +24,7 @@ const LEVELS=
 ];
 // Her bölüm: n = kenar, r = kayalar, p = çözüm yolları (ilk hücre ördek, son hücre havuz)
 const $=i=>document.getElementById(i),cv=$('c'),screen=cv.getContext('2d'),TAU=Math.PI*2;let g=screen;
-const COL=['#e6b64d','#c95e4a','#5485ba','#d68ca8','#f0e8d6','#947db8','#465c68'];
+const COL=['#d4ac58','#c96c57','#6994bb','#c79eac','#e0dbd2','#9c92b8','#4d6673'];
 const SHAPES=['●','▲','■','♥','★','◆','✦'];
 const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 let lv=0,done=[],sound=true,L,paths,pos,hist=[],drag=-1,dragMoved=false,pointer=null,won=false,go=0,fl=[],S=0,cell=0,raf=0,last=0,time=0,ac,el=0,run=false,hinted=false,best=[],savedDraft=null;
@@ -129,17 +129,19 @@ function line(p,w,c){if(!p.length)return;g.strokeStyle=c;g.lineWidth=w;g.beginPa
 // renk körlüğü için her rengin bir şekli var
 function mark(i,x,y,r){g.beginPath();const poly=(k,a,q=1)=>{for(let j=0;j<k;j++){const s=j%2?r*q:r,t=a+j*TAU/k;g.lineTo(x+Math.cos(t)*s,y+Math.sin(t)*s)}};
  if(i===0)g.arc(x,y,r*.85,0,TAU);else if(i===1)poly(3,-Math.PI/2);else if(i===2)poly(4,Math.PI/4);else if(i===3){g.moveTo(x,y+r);g.bezierCurveTo(x-r*1.9,y-r*.3,x-r*.7,y-r*1.4,x,y-r*.4);g.bezierCurveTo(x+r*.7,y-r*1.4,x+r*1.9,y-r*.3,x,y+r)}else if(i===4)poly(10,-Math.PI/2,.45);else if(i===5)poly(4,0);else poly(8,Math.PI/8,.4);g.closePath();g.fill()}
-// All duck, pool and path colours use the exact same palette. The same
-// hand-drawn clay model is used on the cover and in the game, at any scale.
+// Palette measured from the shared rendered clay model. Canvas is the fallback
+// for the baked assets when images are unavailable.
 const shade=(hex,k)=>{const v=[1,3,5].map(j=>parseInt(hex.slice(j,j+2),16));return 'rgb('+v.map(n=>Math.round(k<0?n*(1+k):n+(255-n)*k)).join(',')+')'};
 function strokeArc(x,y,r,a,b,color,w){g.beginPath();g.arc(x,y,r,a,b);g.strokeStyle=color;g.lineWidth=w;g.stroke()}
 function pool(i,c){const[x,y]=xy(c),s=cell,h=COL[i];
- oval(x,y+s*.06,s*.415,s*.385,'#36453a25');
- circ(x,y,s*.402,shade(h,-.20));
- circ(x,y-s*.018,s*.381,h);
- circ(x,y-s*.018,s*.301,'#3e8787');
- circ(x,y-s*.025,s*.272,'#76b7b0');
- strokeArc(x,y-s*.025,s*.232,Math.PI*1.05,Math.PI*1.74,'#c3e0d2',s*.022);
+ // Enamel basin set into the turf; matte sides and a shallow water surface.
+ oval(x,y+s*.06,s*.405,s*.385,'#435b4238');
+ circ(x,y+s*.022,s*.401,shade(h,-.25));
+ circ(x,y-s*.012,s*.389,grad(x,y,s*.4,shade(h,.19),h));
+ circ(x,y-s*.015,s*.307,shade(h,-.29));
+ circ(x,y-s*.016,s*.285,grad(x,y,s*.29,'#89c1bc','#4b9597'));
+ strokeArc(x,y-s*.016,s*.254,Math.PI*1.08,Math.PI*1.65,'#d4e9da',s*.022);
+ oval(x+s*.088,y+s*.087,s*.073,s*.018,'#a9d5cc75',-.3)
 }
 function duckModel(i,x,y,s,flip=false,m={}){
  const h=COL[i],dark=shade(h,-.19),light=shade(h,.17);
@@ -163,7 +165,20 @@ function duckModel(i,x,y,s,flip=false,m={}){
  oval(-.008,-.009,.16,.095,light,-.16);
  g.restore();g.restore();
 }
-function duck(i,x,y,flip,bob,m={}){duckModel(i,x,y+Math.sin(bob)*cell*.018,cell*.94,flip,m)}
+const clayAtlas=typeof Image!=='undefined'?new Image():null;
+const clayCover=typeof Image!=='undefined'?new Image():null;
+let clayReady=false,coverReady=false;
+if(clayAtlas){clayAtlas.onload=()=>{clayReady=clayAtlas.naturalWidth===1792&&clayAtlas.naturalHeight===256;wake()};clayAtlas.src='assets/clay-ducks.webp?v=1'}
+if(clayCover){clayCover.onload=()=>{coverReady=true;drawCover()};clayCover.src='assets/clay-pond.webp?v=1'}
+function duck(i,x,y,flip,bob,m={}){
+ const s=cell*.99,y0=y+Math.sin(bob)*cell*.018;
+ if(!clayReady){duckModel(i,x,y0,s,flip,m);return}
+ g.save();g.translate(x,y0-(m.hop||0)*s*.12);if(flip)g.scale(-1,1);
+ g.rotate(m.rot||0);
+ oval(0,s*.265,s*.29,s*.060,'#30463735');
+ g.drawImage(clayAtlas,i*256,0,256,256,-s*.5,-s*.52,s,s);
+ g.restore()
+}
 function leaf(x,y,s,a,color){g.fillStyle=color;g.beginPath();g.ellipse(x,y,s,s*.29,a,0,TAU);g.fill()}
 function reed(x,y,s){
  g.strokeStyle='#597c5c';g.lineWidth=s*.041;g.lineCap='round';
@@ -175,6 +190,7 @@ function drawCover(){
  const r=Math.min(2,devicePixelRatio||1);cover.width=cover.height=Math.round(w*r);const ctx=cover.getContext('2d');if(!ctx)return;
  const old=g;g=ctx;try{
  g.setTransform(cover.width/400,0,0,cover.width/400,0,0);g.clearRect(0,0,400,400);
+ if(coverReady){oval(200,327,143,19,'#324f3a13');g.drawImage(clayCover,0,0,400,400);return}
  // A small cut-out landscape with the same clay and water as the level board.
  oval(200,342,157,27,'#314a3520');
  oval(200,212,177,143,'#a3a780');
@@ -223,9 +239,12 @@ function tuft(c,wet){if(!wet||((c*31+lv*13)%7)>1)return;const[x,y]=xy(c),s=cell;
 }
 let terrainCanvas=null,terrainKey='';
 function drawTerrain(wet){const n=L.n;
- g.fillStyle='#a9a487';g.fillRect(0,0,S,S);
+ // The cells read like a tactile puzzle tray, not a grass-texture grid.
+ g.fillStyle='#b1a58a';g.fillRect(0,0,S,S);
  for(let c=0;c<n*n;c++){const x=c%n,y=c/n|0,w=wet.has(c),X=x*cell,Y=y*cell,s=cell,odd=(x+y)%2;
-  rr(X+s*.012,Y+s*.012,s*.976,s*.976,s*.055,w?(odd?'#b1c69c':'#b7cba1'):(odd?'#d8c8aa':'#dfcfb1'));
+  const a=w?(odd?'#bdcdab':'#c2d0af'):(odd?'#e6d9bc':'#e9ddc1'),b=w?'#a7bc94':'#d4c3a0';
+  rr(X+s*.013,Y+s*.013,s*.974,s*.974,s*.08,b);
+  rr(X+s*.025,Y+s*.025,s*.95,s*.925,s*.071,grad(X,Y+s*.5,s*.5,a,w?'#b2c49e':'#decfae'));
   if(!L.r.includes(c))tuft(c,w)
  }
  L.r.forEach(rock)
@@ -245,11 +264,11 @@ function draw(){const n=L.n,wet=new Set();L.p.forEach((_,i)=>{ends(i).forEach(c=
  g.clearRect(0,0,S,S);g.lineCap=g.lineJoin='round';terrain(wet);
  const pp=paths.map(p=>p.length>1?p:[]);
  // Colour-coded channel rim remains visible whether empty or filled.
- pp.forEach(p=>line(p,cell*.66,'#82765c55'));
- pp.forEach((p,i)=>line(p,cell*.61,COL[i]));
- pp.forEach((p,i)=>line(p,cell*.43,shade(COL[i],-.27)));
+ pp.forEach(p=>line(p,cell*.64,'#82765c45'));
+ pp.forEach((p,i)=>line(p,cell*.59,COL[i]));
+ pp.forEach((p,i)=>line(p,cell*.43,shade(COL[i],-.22)));
  const ww=L.p.map((p,i)=>full(i)?filled(i):[]);
- ww.forEach(p=>line(p,cell*.42,'#3e8787'));ww.forEach(p=>line(p,cell*.32,'#76b7b0'));
+ ww.forEach(p=>line(p,cell*.43,'#4b9597'));ww.forEach(p=>line(p,cell*.32,'#89c1bc'));
  ww.forEach((p,i)=>{if(full(i)&&fl[i]<1){const[x,y]=at2(p[p.length-1]);circ(x,y,cell*.035,'#e3f2e3')}});
  L.p.forEach((p,i)=>pool(i,ends(i)[1]));
  L.p.forEach((p,i)=>{const r=won?route(i):[p[0]],k=Math.min(pos[i],r.length-1),a=Math.floor(k),b=Math.min(a+1,r.length-1),f=k-a;

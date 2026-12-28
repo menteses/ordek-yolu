@@ -64,3 +64,27 @@ footer .action-icon{font-size:22px;line-height:1;font-family:system-ui,sans-seri
 @media(max-height:720px){header{padding-block:8px}main{gap:8px;justify-content:center}#frame{width:min(100%,calc(100dvh - 228px))}#tip{padding:3px 0;gap:6px}#msg{min-height:32px;font-size:13px}footer{padding-bottom:max(12px,env(safe-area-inset-bottom))}footer button{min-height:49px}}
 @media(max-height:600px){#frame{width:min(100%,calc(100dvh - 206px))}#home h2{font-size:43px}#cover{width:min(100%,calc(100dvh - 228px));margin:8px auto}#home nav{gap:6px}#home{padding-block:14px}#card{padding:18px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* Physical miniature collection */
+:root{--paper:#f2eee3;--surface:#fbf8ef;--ink:#263e37;--green:#244e43;--line:#d8d1bf;--muted:#53695f}
+body{background:radial-gradient(ellipse at 50% 34%,#faf7ed 0%,#f2eee3 70%)}
+#app{background:transparent}
+header{padding-top:max(16px,env(safe-area-inset-top))}
+h1{font-weight:800;letter-spacing:-.058em}
+header button{background:#faf8ef;border:1px solid #ded8c7;border-radius:11px}
+#frame{padding:8px;background:#d6c5a5;border:1px solid #bfb092;border-radius:17px;box-shadow:0 4px 0 #b5a383,0 11px 26px #604d3424,inset 0 1px 0 #f9edd2}
+#c{border-radius:10px}
+#info{font-size:clamp(11px,3vw,13px);font-weight:700}
+#info #t1{color:var(--green)}
+#tip{padding-top:11px}
+#dots i{box-shadow:0 1px 2px #574b3520}
+footer button{background:#fcfaf3;box-shadow:0 2px 0 #d9cfba;border-radius:13px;min-height:56px}
+#hint{background:#e9dfbe;border-color:#d8cbaa;color:#4c513d}
+#home h2{font-size:clamp(44px,11vw,72px);line-height:.95;letter-spacing:-.067em}
+#home .subtitle{font-size:14px;letter-spacing:.035em;color:var(--muted);margin-top:12px}
+#cover{width:min(100%,440px,calc(100dvh - 254px));margin:8px auto 10px}
+#home nav{gap:12px}
+#goPlay{min-height:58px;border-radius:15px;box-shadow:0 4px 0 #153c32,0 8px 20px #234e4324;font-size:20px}
+#home nav button:not(#goPlay){border-color:#d8d1bf;border-radius:12px;background:#fbf8ef}
+@media(max-height:720px){header{padding-block:8px}footer button{min-height:49px}#tip{padding-top:4px}}
+@media(max-height:600px){#cover{width:min(100%,calc(100dvh - 234px));margin:5px auto}#home h2{font-size:43px}#goPlay{min-height:54px}#home nav{gap:8px}}
