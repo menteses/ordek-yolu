@@ -59,7 +59,7 @@ function validPaths(value){
  }return true
 }
 function load(i,keep){
- lv=(Number.isInteger(i)?i:0)%LEVELS.length;lv=(lv+LEVELS.length)%LEVELS.length;L=LEVELS[lv];dotsKey='';clockKey='';pointerRect=null;dragWater=null;last=0;
+ lv=(Number.isInteger(i)?i:0)%LEVELS.length;lv=(lv+LEVELS.length)%LEVELS.length;L=LEVELS[lv];dotsKey='';clockKey='';pointerRect=null;dragWater=null;frontHold=-1;last=0;
  const restored=keep&&validPaths(keep.paths);
  paths=restored?keep.paths.map(p=>[...p]):L.p.map(()=>[]);
  pos=L.p.map(()=>0);go=0;fl=L.p.map(()=>0);hist=[];el=restored&&Number.isFinite(keep.el)?Math.max(0,keep.el):0;
@@ -88,14 +88,14 @@ function refresh(){const tot=L.n*L.n-L.r.length,wet=new Set(paths.filter((_,i)=>
  else{if(won){won=false;go=0;$('end').hidden=true}if(k===L.p.length)m=`Az kaldı! ${tot-wet} kare hâlâ kuru. Yolları dolaştır.`;else if(k)m=`Güzel! ${L.p.length-k} ördek daha yol bekliyor.`}
  setText($('msg'),m);setDisabled($('undo'),!hist.length||won);setDisabled($('hint'),won);dirty=true;wake()}
 const snap=()=>{hist.push(JSON.stringify(paths));if(hist.length>60)hist.shift()};
-let dragWater=null;
+let dragWater=null,frontHold=-1,frontUntil=0;
 // Preserve water progress for untouched routes, and restore earlier fill on a cancelled edit.
 function restorePaths(snapshot,water=null){
  const before=paths,fill=fl;paths=JSON.parse(snapshot);
  fl=paths.map((p,i)=>!full(i)?0:JSON.stringify(p)===JSON.stringify(before[i])?fill[i]:(water?.[i]??0))
 }
 
-function start(c){if(won||!Number.isInteger(c))return false;const e=endOf(c),o=paths.findIndex(p=>p.includes(c));if(e<0&&o<0)return false;snap();dragMoved=false;dragWater=[...fl];
+function start(c){if(won||!Number.isInteger(c))return false;const e=endOf(c),o=paths.findIndex(p=>p.includes(c));if(e<0&&o<0)return false;snap();frontHold=-1;dragMoved=false;dragWater=[...fl];
  if(e>=0){drag=e;paths[e]=[c]}else{drag=o;paths[o]=paths[o].slice(0,paths[o].indexOf(c)+1)}selectedSince=time;plop();refresh();return true}
 function step(c){if(drag<0||won||!Number.isInteger(c)||c<0||c>=L.n*L.n)return false;const i=drag,p=paths[i],h=p[p.length-1];if(c===h)return true;
  // Once the matching endpoint has been reached, this gesture is committed.
@@ -112,6 +112,8 @@ function moveTo(t){if(drag<0||t===null||won||full(drag))return;const n=L.n;for(l
 function finishDrag(commit=true){
  if(drag<0){pointer=null;pointerRect=null;return}
  const connected=dragMoved&&full(drag);
+ // A brief tap still shows the front pose, without changing the saved route.
+ if(commit&&!dragMoved&&!won){frontHold=drag;frontUntil=performance.now()+420}else frontHold=-1;
  // iOS/Safari may report pointercancel or lost capture after the endpoint
  // was already reached. A valid completed route must survive that event.
  if(!won&&!connected&&(!commit||!dragMoved||hist[hist.length-1]===JSON.stringify(paths))&&hist.length){restorePaths(hist.pop(),dragWater)}
@@ -173,11 +175,13 @@ const inkOn=i=>[2,5,6,1].includes(i)?'#fff':'#3a2a18';
 function pool(i,c){const[x,y]=xy(c),s=cell;oval(x,y+s*.09,s*.45,s*.38,'#37554835');circ(x,y,s*.43,'#f1e8ce');circ(x,y,s*.39,i===1?COL[i]:grad(x,y,s*.4,COL[i],tint(COL[i],.87)));circ(x,y,s*.32,glow(x,y,s*.34,'#a5e9e0','#20849a'));g.strokeStyle='#e2fff3b0';g.lineWidth=s*.025;g.beginPath();g.arc(x,y,s*.28,Math.PI*1.03,Math.PI*1.8);g.stroke();oval(x-s*.12,y-s*.13,s*.07,s*.025,'#fff9',-.3);oval(x+s*.06,y+s*.09,s*.13,s*.035,'#d0fff359',-.2)}
 // One compact, pre-rendered seven-colour atlas; no canvas filter support needed.
 const duckAtlas=typeof Image!=='undefined'?new Image():null;let atlasReady=false;
+const frontAtlas=typeof Image!=='undefined'?new Image():null;let frontReady=false;
+if(frontAtlas){frontAtlas.onload=()=>{frontReady=frontAtlas.naturalWidth===1792&&frontAtlas.naturalHeight===256;dirty=true;wake()};frontAtlas.src='assets/ducks-front.webp?v=front-1'}
 if(duckAtlas){duckAtlas.onload=()=>{atlasReady=duckAtlas.naturalWidth===1792&&duckAtlas.naturalHeight===256;wake()};duckAtlas.src='assets/ducks.webp?v=illustrated-1'}
-function duck(i,x,y,flip,bob,m={}){const s=cell*.92*(m.scale||1),hop=m.hop||0;g.save();g.translate(x,y+Math.sin(bob)*s*.025-hop*s*.16);if(m.look)flip=!flip;if(flip)g.scale(-1,1);if(m.rot){g.translate(0,s*.16);g.rotate(m.rot);g.translate(0,-s*.16)}
+function duck(i,x,y,flip,bob,m={}){const s=cell*.92*(m.scale||1),hop=m.hop||0;g.save();g.translate(x,y+Math.sin(bob)*s*.025-hop*s*.16);const front=m.front&&frontReady;if(m.look)flip=!flip;if(flip&&!front)g.scale(-1,1);if(m.rot&&!front){g.translate(0,s*.16);g.rotate(m.rot);g.translate(0,-s*.16)}
  oval(0,s*.26,s*.37,s*.075,'#254e4840');
- if(atlasReady){
-  const d=s*1.05,k=1+Math.abs(m.flap||0)*.05;g.drawImage(duckAtlas,i*256,0,256,256,-d*.5,-d*.53,d,d*k);
+ if(atlasReady||front){
+  const d=s*1.05,k=1+Math.abs(m.flap||0)*.05;g.drawImage(front?frontAtlas:duckAtlas,i*256,0,256,256,-d*.5,-d*.53,d,d*k);
 
  }else{
 
@@ -212,14 +216,16 @@ function facing(i,fallback){
  if(!horizontal)horizontal=target%n-start%n;
  return {flip:horizontal?horizontal<0:fallback,vertical:dx===0?Math.sign(dy):0};
 }
+function frontPose(i){return !won&&(drag===i||(drag<0&&frontHold===i&&performance.now()<frontUntil))}
 function mood(i,ok){
  if(won)return{};
  if(drag===i){
-  if(still)return{scale:1.04,selected:true};
+  if(still)return{scale:1.04,selected:true,front:true};
   const age=Math.max(0,time-selectedSince),pop=age<.32?Math.sin(age/.32*Math.PI):0;
   const f=facing(i,false);
-  return{selected:true,scale:1.045+pop*.025,hop:.03+pop*.18,rot:f.vertical*.055+Math.sin(age*4)*.018,flap:.10+pop*.20};
+  return{selected:true,front:true,scale:1.045+pop*.025,hop:.03+pop*.18,rot:f.vertical*.055+Math.sin(age*4)*.018,flap:.10+pop*.20};
  }
+ if(frontPose(i))return{front:true,scale:1.025};
  if(still||drag>=0)return{};
  const t=(time+i*.41)%3.2,blink=(time+i*1.3)%3.7<.14;
  if(time-touched>18)return{shut:blink};
@@ -297,6 +303,7 @@ function draw(){const n=L.n,wet=new Set();L.p.forEach((_,i)=>{ends(i).forEach(c=
 let dirty=true;
 function frame(t){
  raf=0;if(!canRender()){last=0;return}
+ if(frontHold>=0&&performance.now()>=frontUntil){frontHold=-1;dirty=true}
  const moving=drag>=0||won||fl.some((v,i)=>full(i)&&v<1);
  const interval=moving||dirty?1000/60:1000/30;
  if(!still&&last&&t-last<interval-.75){wake();return}
@@ -305,7 +312,7 @@ function frame(t){
  L.p.forEach((_,i)=>{if(!full(i))fl[i]=0;else if(fl[i]<1){fl[i]=still?1:Math.min(1,fl[i]+d*9/Math.max(5,paths[i].length));mv=true}});
  if(won&&go<1&&fl.every(v=>v>=1)){go=still?1:Math.min(1,go+d/2.6);mv=true;if(go===1)arrive()}
  const q=go*go*(3-2*go);L.p.forEach((_,i)=>pos[i]=won?q*(paths[i].length-1):0);
- draw();if(!still||mv)wake()
+ draw();if(!still||mv||frontHold>=0)wake()
 }
 // Bütün ördekler aynı anda havuza varınca
 function arrive(){const k=+$('end').dataset.k,G=mmss(GOAL[L.n]),n=[1,2,4].filter(v=>k&v).length,fin=lv+1===LEVELS.length;

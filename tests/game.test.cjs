@@ -4,17 +4,18 @@ const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const source=fs.readFileSync(path.join(__dirname,'../game.js'),'utf8');
 function game(data={},reduced=true){
  const nodes=new Map(),events={},winEvents={},storage={ 'ordek-yolu':JSON.stringify(data) };
- let now=0;const perf={rectReads:0,stripWrites:0,layerPaints:0,screenPaints:0};
+ let now=0;const images=[];const perf={rectReads:0,stripWrites:0,layerPaints:0,screenPaints:0,spriteDraws:[]};
  const gradient={addColorStop(){}};
- const makeContext=layer=>new Proxy({}, {get:(o,k)=>k in o?o[k]:k==='createLinearGradient'||k==='createRadialGradient'?()=>gradient:k==='clearRect'?()=>{perf[layer?'layerPaints':'screenPaints']++}:()=>{},set:(o,k,v)=>(o[k]=v,true)});const ctx=makeContext(false);
+ const makeContext=layer=>new Proxy({}, {get:(o,k)=>k in o?o[k]:k==='createLinearGradient'||k==='createRadialGradient'?()=>gradient:k==='clearRect'?()=>{perf[layer?'layerPaints':'screenPaints']++}:k==='drawImage'?(img,x)=>{if(img.src)perf.spriteDraws.push([img.src,x])}:()=>{},set:(o,k,v)=>(o[k]=v,true)});const ctx=makeContext(false);
  function node(id){if(!nodes.has(id))nodes.set(id,{id,hidden:['end','pick'].includes(id),dataset:{},style:{},clientWidth:400,events:{},setAttribute(){},focus(){},getContext:()=>ctx,getBoundingClientRect:()=>{perf.rectReads++;return{left:0,top:0,width:400,height:400}},addEventListener(t,f){this.events[t]=f},setPointerCapture(){},click(){this.onclick?.()}});return nodes.get(id)}
  const dots=node('dots');let markup='';Object.defineProperty(dots,'innerHTML',{get:()=>markup,set:v=>{markup=v;perf.stripWrites++}});
  const document={hidden:false,getElementById:node,querySelector:node,createElement:()=>{const c=makeContext(true);return{width:0,height:0,getContext:()=>c}},addEventListener(t,f){events[t]=f}};
- const sandbox={console,document,window:{addEventListener(t,f){winEvents[t]=f}},matchMedia:()=>({matches:reduced}),performance:{now:()=>now},localStorage:{getItem:k=>storage[k]||null,setItem:(k,v)=>storage[k]=v},setInterval(){},requestAnimationFrame:()=>1,devicePixelRatio:1,ResizeObserver:class{observe(){}}};
+ const sandbox={console,document,Image:class{constructor(){images.push(this);this.naturalWidth=1792;this.naturalHeight=256}},window:{addEventListener(t,f){winEvents[t]=f}},matchMedia:()=>({matches:reduced}),performance:{now:()=>now},localStorage:{getItem:k=>storage[k]||null,setItem:(k,v)=>storage[k]=v},setInterval(){},requestAnimationFrame:()=>1,devicePixelRatio:1,ResizeObserver:class{observe(){}}};
  vm.createContext(sandbox);
  const expose=`window.api={load,home,start,step,moveTo,finishDrag,draw,frame,refresh,syncClock,save,validPaths,at,full,route,filled,facing,mood,levels:LEVELS,state:()=>({lv,paths,won,fl,pos,el,hinted,run,drag,pointer,done,best,activeClock}),stop:()=>{raf=0}};`;
  vm.runInContext(source.replace(/}\s*$/,expose+'}'),sandbox);
  const api=sandbox.window.api;
+ images.forEach(img=>img.onload?.());
  const state=()=>JSON.parse(JSON.stringify(api.state()));
  const click=id=>node(id).click();
  function pointer(type,c,id=1,samples=[]){const n=api.levels[state().lv].n,cell=400/n,point=c=>({clientX:c===null?-10:(c%n+.5)*cell,clientY:c===null?-10:((c/n|0)+.5)*cell});node('c').events[type]({pointerId:id,pointerType:'touch',button:0,...point(c),getCoalescedEvents:()=>samples.map(point),preventDefault(){}})}
@@ -195,4 +196,23 @@ test('cancelling an unrelated gesture does not restart another duck water flow',
  // Merely tapping an already connected duck must also preserve its water.
  g.pointer('pointerdown',10);g.pointer('pointerup',10);
  assert(g.api.full(0));assert.equal(g.state().fl[0],water);
+});
+
+test('front atlas has seven transparent sprites and only the selected duck uses its pose',()=>{
+ const b=fs.readFileSync(path.join(__dirname,'../assets/ducks-front.webp'));
+ assert.equal(b.toString('ascii',8,16),'WEBPVP8X');assert(b[20]&0x10);
+ assert.equal(b.readUIntLE(24,3)+1,7*256);assert.equal(b.readUIntLE(27,3)+1,256);
+ for(const reduced of [true,false]){
+  const g=game({},reduced);g.api.home(false);
+  const poses=()=>{g.perf.spriteDraws.length=0;g.api.draw();return g.perf.spriteDraws.filter(([src])=>src.includes('ducks-front')).map(([,x])=>x/256)};
+  assert.deepEqual(poses(),[]);
+  g.pointer('pointerdown',10);assert.deepEqual(poses(),[0]);
+  g.pointer('pointermove',9);assert.deepEqual(poses(),[0]);
+  g.pointer('pointerup',9);assert.deepEqual(poses(),[]);
+  g.pointer('pointerdown',6);g.pointer('pointerup',6);assert.deepEqual(poses(),[1]);
+  assert.deepEqual(g.state().paths[1],[],'tap does not edit paths');
+  g.advance(421);assert.deepEqual(poses(),[]);
+  g.pointer('pointerdown',6);g.pointer('pointercancel',6);assert.deepEqual(poses(),[]);
+  g.pointer('pointerdown',10);g.pointer('pointerup',10);g.api.load(1);assert.deepEqual(poses(),[]);
+ }
 });
