@@ -25,7 +25,7 @@ const LEVELS=
 // Her bölüm: n = kenar, r = kayalar, p = çözüm yolları (ilk hücre ördek, son hücre havuz)
 const $=i=>document.getElementById(i),cv=$('c'),screen=cv.getContext('2d'),TAU=Math.PI*2;let g=screen;
 // Midtones from the original illustrated sprite atlas.
-const COL=['#f3bf43','#ef997b','#7ab7e9','#e895b7','#ecebe5','#c88fe9','#55565a'];
+const COL=['#f3bf43','#f2a679','#7ab7e9','#e895b7','#ecebe5','#c88fe9','#55565a'];
 const SHAPES=['●','▲','■','♥','★','◆','✦'];
 const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 let lv=0,done=[],sound=true,L,paths,pos,hist=[],drag=-1,dragMoved=false,pointer=null,won=false,go=0,fl=[],S=0,cell=0,raf=0,last=0,time=0,ac,el=0,run=false,hinted=false,best=[],savedDraft=null;
@@ -170,7 +170,7 @@ function mark(i,x,y,r){g.beginPath();const poly=(k,a,q=1)=>{for(let j=0;j<k;j++)
  if(i===0)g.arc(x,y,r*.85,0,TAU);else if(i===1)poly(3,-Math.PI/2);else if(i===2)poly(4,Math.PI/4);else if(i===3){g.moveTo(x,y+r);g.bezierCurveTo(x-r*1.9,y-r*.3,x-r*.7,y-r*1.4,x,y-r*.4);g.bezierCurveTo(x+r*.7,y-r*1.4,x+r*1.9,y-r*.3,x,y+r)}else if(i===4)poly(10,-Math.PI/2,.45);else if(i===5)poly(4,0);else poly(8,Math.PI/8,.4);g.closePath();g.fill()}
 const tint=(hex,f)=>'rgb('+[1,3,5].map(k=>Math.round(parseInt(hex.slice(k,k+2),16)*f)).join(',')+')';
 const inkOn=i=>[2,5,6,1].includes(i)?'#fff':'#3a2a18';
-function pool(i,c){const[x,y]=xy(c),s=cell;oval(x,y+s*.09,s*.45,s*.38,'#37554835');circ(x,y,s*.43,'#f1e8ce');circ(x,y,s*.39,grad(x,y,s*.4,COL[i],tint(COL[i],.87)));circ(x,y,s*.32,glow(x,y,s*.34,'#a5e9e0','#20849a'));g.strokeStyle='#e2fff3b0';g.lineWidth=s*.025;g.beginPath();g.arc(x,y,s*.28,Math.PI*1.03,Math.PI*1.8);g.stroke();oval(x-s*.12,y-s*.13,s*.07,s*.025,'#fff9',-.3);oval(x+s*.06,y+s*.09,s*.13,s*.035,'#d0fff359',-.2)}
+function pool(i,c){const[x,y]=xy(c),s=cell;oval(x,y+s*.09,s*.45,s*.38,'#37554835');circ(x,y,s*.43,'#f1e8ce');circ(x,y,s*.39,i===1?COL[i]:grad(x,y,s*.4,COL[i],tint(COL[i],.87)));circ(x,y,s*.32,glow(x,y,s*.34,'#a5e9e0','#20849a'));g.strokeStyle='#e2fff3b0';g.lineWidth=s*.025;g.beginPath();g.arc(x,y,s*.28,Math.PI*1.03,Math.PI*1.8);g.stroke();oval(x-s*.12,y-s*.13,s*.07,s*.025,'#fff9',-.3);oval(x+s*.06,y+s*.09,s*.13,s*.035,'#d0fff359',-.2)}
 // One compact, pre-rendered seven-colour atlas; no canvas filter support needed.
 const duckAtlas=typeof Image!=='undefined'?new Image():null;let atlasReady=false;
 if(duckAtlas){duckAtlas.onload=()=>{atlasReady=duckAtlas.naturalWidth===1792&&duckAtlas.naturalHeight===256;wake()};duckAtlas.src='assets/ducks.webp?v=illustrated-1'}
