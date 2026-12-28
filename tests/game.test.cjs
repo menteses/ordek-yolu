@@ -96,3 +96,12 @@ test('original 3D atlas and cover have the expected transparent WebP dimensions'
  assert.deepEqual(dimensions('clay-ducks.webp'),[7*256,256]);
  assert.deepEqual(dimensions('clay-pond.webp'),[640,640]);
 });
+
+test('restored illustrated duck atlas contains seven transparent 256px sprites',()=>{
+ const b=fs.readFileSync(path.join(__dirname,'../assets/ducks.webp'));
+ assert.equal(b.toString('ascii',0,4),'RIFF');
+ assert.equal(b.toString('ascii',8,16),'WEBPVP8X');
+ assert(b[20]&0x10,'alpha flag is set');
+ assert.equal(b.readUIntLE(24,3)+1,7*256);
+ assert.equal(b.readUIntLE(27,3)+1,256);
+});
