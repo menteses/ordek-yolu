@@ -23,7 +23,8 @@ main{flex:1;display:flex;flex-direction:column;justify-content:center;padding-bl
 #info{display:flex;justify-content:space-between;font-weight:700;padding:0 4px 8px}
 #frame{background:#8a5a34;border-radius:26px;padding:10px;box-shadow:0 8px 0 #5d3a20,0 14px 0 #7fae3c}
 #c{display:block;width:100%;aspect-ratio:1;touch-action:none;border-radius:18px;cursor:pointer}
-#msg{min-height:48px;margin:20px 0 0;text-align:center;text-wrap:balance}
+#st[hidden]{display:flex!important;visibility:hidden}#st{display:flex;justify-content:center;gap:4px;height:54px;margin-top:18px}#st svg{width:54px;height:54px}.no{opacity:.25;filter:grayscale(1)}#grid small{display:flex;justify-content:center;height:17px}#grid small svg{width:17px;height:17px}#tm.late{opacity:.5}
+#msg{min-height:48px;margin:6px 0 0;text-align:center;text-wrap:balance}
 footer{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding-bottom:22px}
 footer button{background:#fffbe9;border-radius:18px;box-shadow:0 5px 0 #6f9d33}
 button:active{transform:translateY(3px)}
@@ -40,8 +41,8 @@ button:active{transform:translateY(3px)}
 <div id="app">
 <svg id="hills" viewBox="0 0 400 130" preserveAspectRatio="none" aria-hidden="true"><path d="M0 70Q70 5 150 60T310 40T400 60V130H0Z" fill="#c5e58a"/><path d="M0 100Q90 50 190 95T400 80V130H0Z" fill="#a9d65c"/></svg>
 <header><h1>Ördek Yolu</h1><button id="snd" aria-pressed="true">Ses açık</button><button id="lv">Bölümler</button></header>
-<main><div id="info"><span id="t1"></span><span id="t2"></span></div>
-<div id="frame"><canvas id="c" aria-label="Oyun tahtası"></canvas></div><p id="msg" aria-live="polite"></p></main>
+<main><div id="info"><span id="t1"></span><span id="tm"></span><span id="t2"></span></div>
+<div id="frame"><canvas id="c" aria-label="Oyun tahtası"></canvas></div><div id="st" role="img" hidden></div><p id="msg" aria-live="polite"></p></main>
 <footer><button id="next" hidden>Sonraki bölüm</button><button id="undo">Geri al</button><button id="hint">İpucu</button><button id="reset">Baştan</button></footer>
 <section id="pick" hidden><div><h2>Bölüm seç</h2><div id="grid"></div><button id="close">Oyuna dön</button><button id="toHome">Giriş ekranı</button></div></section>
 </div>
@@ -123,9 +124,12 @@ const LEVELS=
 const $=i=>document.getElementById(i),cv=$('c'),g=cv.getContext('2d'),TAU=Math.PI*2;
 const COL=['#ffd02e','#e5402f','#3a4fc4','#ff8cc3','#ffffff','#8d45c9','#3b3640'];
 const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
-let lv=0,done=[],sound=true,L,paths,pos,hist=[],drag=-1,won=false,go=0,S=0,cell=0,raf=0,last=0,time=0,ac;
-try{const d=JSON.parse(localStorage.getItem('ordek-yolu')||'{}');lv=d.lv|0;done=d.done||[];sound=d.sound!==false}catch(e){}
-const save=()=>{try{localStorage.setItem('ordek-yolu',JSON.stringify({lv,done,sound}))}catch(e){}};
+let lv=0,done=[],sound=true,L,paths,pos,hist=[],drag=-1,won=false,go=0,S=0,cell=0,raf=0,last=0,time=0,ac,el=0,run=false,hinted=false,best=[];
+// Yıldız bitleri: 1 bitirme, 2 ipucusuz, 4 hedef süre. Hedef, tahtanın boyuna göre.
+const GOAL={4:20,5:35,6:60,7:100},mmss=t=>`${Math.floor(t/60)}:${String(Math.floor(t)%60).padStart(2,'0')}`;
+const STAR=`<svg viewBox="0 0 24 24" class="CL"><path d="M12 1.500l3.200 6.700 7.300 1-5.300 5.100 1.300 7.300-6.500-3.500-6.500 3.500 1.300-7.300-5.300-5.100 7.300-1z" fill="#ffc21a" stroke="#b8700a" stroke-width="1.300" stroke-linejoin="round"/></svg>`,starRow=k=>[1,2,4].map(v=>v&k?1:0).sort((a,b)=>b-a).map(v=>STAR.replace('CL',v?'':'no')).join('');
+try{const d=JSON.parse(localStorage.getItem('ordek-yolu')||'{}');lv=d.lv|0;done=d.done||[];best=d.best||[];sound=d.sound!==false}catch(e){}
+const save=()=>{try{localStorage.setItem('ordek-yolu',JSON.stringify({lv,done,sound,best}))}catch(e){}};
 const near=(a,b)=>{const n=L.n;return Math.abs(a%n-b%n)+Math.abs((a/n|0)-(b/n|0))===1};
 const ends=i=>[L.p[i][0],L.p[i][L.p[i].length-1]];
 const endOf=c=>L.p.findIndex((_,i)=>ends(i).includes(c));
@@ -137,16 +141,18 @@ const plop=()=>tone(260+Math.random()*80,520,.07);
 const quack=()=>{tone(520,300,.12,'sawtooth',.06);tone(480,260,.14,'sawtooth',.06,.15)};
 const cheer=()=>[523,659,784,1047].forEach((f,i)=>tone(f,f,.25,'triangle',.12,.3+i*.12));
 
-function load(i,keep){lv=(i%LEVELS.length+LEVELS.length)%LEVELS.length;L=LEVELS[lv];paths=keep||L.p.map(()=>[]);pos=L.p.map(()=>0);go=0;hist=[];won=false;drag=-1;$('next').hidden=true;$('pick').hidden=true;size();save();refresh()}
+function load(i,keep){lv=(i%LEVELS.length+LEVELS.length)%LEVELS.length;L=LEVELS[lv];paths=keep||L.p.map(()=>[]);pos=L.p.map(()=>0);go=0;hist=[];el=0;run=hinted=false;$('st').hidden=true;won=false;drag=-1;$('next').hidden=true;$('pick').hidden=true;size();save();refresh()}
+function clock(){const G=GOAL[L.n];$('tm').textContent=`${mmss(el)} / ${mmss(G)}`;$('tm').className=el>G?'late':'';$('tm').setAttribute('aria-label',`Süre ${mmss(el)}, hedef ${mmss(G)}`)}
+let tick=performance.now();setInterval(()=>{const n=performance.now(),d=Math.min(1,(n-tick)/1000);tick=n;if(run&&!won&&!document.hidden&&$('home').hidden&&$('pick').hidden){el+=d;clock()}},200);
 function refresh(){const tot=L.n*L.n-L.r.length,wet=new Set([...paths.flat(),...L.p.flatMap((_,i)=>ends(i))]).size,k=L.p.filter((_,i)=>full(i)).length;
- $('t1').textContent=`Bölüm ${lv+1} / ${LEVELS.length}`;$('t2').textContent=`Bahçe %${Math.round(wet/tot*100)} yeşil`;
+ clock();$('t1').textContent=`Bölüm ${lv+1} / ${LEVELS.length}`;$('t2').textContent=`Bahçe %${Math.round(wet/tot*100)} yeşil`;
  let m='Ördekten başla, parmağını sürükleyerek aynı renkteki havuza su yolu aç.';
- if(k===L.p.length&&wet===tot){m='Bütün yollar açıldı, ördekler yola çıktı!';if(!won){won=true;go=0;done[lv]=1;save();quack()}}
- else{if(won){won=false;go=0;$('next').hidden=true}if(k===L.p.length)m='Yollar hazır ama kuru toprak kaldı. Yolları dolaştır, her kareyi sula.';else if(k)m=`${k} / ${L.p.length} yol hazır, ördekler bekliyor.`}
- $('msg').textContent=m;$('undo').disabled=!hist.length;wake()}
+ if(k===L.p.length&&wet===tot){m='Bütün yollar açıldı, ördekler yola çıktı!';if(!won){won=true;go=0;run=false;const got=1|(hinted?0:2)|(el<=GOAL[L.n]?4:0);done[lv]=(+done[lv]||0)|got;if(!hinted&&(!best[lv]||el<best[lv]))best[lv]=Math.round(el*10)/10;save();$('st').innerHTML=starRow(got);$('st').dataset.k=got;quack()}}
+ else{if(won){won=false;go=0;$('st').hidden=true;$('next').hidden=true}if(k===L.p.length)m='Yollar hazır ama kuru toprak kaldı. Yolları dolaştır, her kareyi sula.';else if(k)m=`${k} / ${L.p.length} yol hazır, ördekler bekliyor.`}
+ $('msg').textContent=m;$('undo').disabled=!hist.length||won;wake()}
 const snap=()=>{hist.push(JSON.stringify(paths));if(hist.length>60)hist.shift()};
 
-function start(c){const e=endOf(c),o=paths.findIndex(p=>p.includes(c));if(e<0&&o<0)return;snap();
+function start(c){const e=endOf(c),o=paths.findIndex(p=>p.includes(c));if(e<0&&o<0)return;run=true;snap();
  if(e>=0){drag=e;paths[e]=[c]}else{drag=o;paths[o]=paths[o].slice(0,paths[o].indexOf(c)+1)}plop();refresh()}
 function step(c){const i=drag,p=paths[i],h=p[p.length-1];if(c===h)return true;if(!near(c,h))return false;
  const k=p.indexOf(c);if(k>=0){paths[i]=p.slice(0,k+1);refresh();return true}
@@ -160,8 +166,8 @@ cv.addEventListener('pointerdown',e=>{e.preventDefault();if(won)return;try{cv.se
 cv.addEventListener('pointermove',e=>{if(drag>=0&&!won)moveTo(at(e))});
 for(const t of['pointerup','pointercancel'])cv.addEventListener(t,()=>{if(drag<0)return;if(hist[hist.length-1]===JSON.stringify(paths))hist.pop();drag=-1;if(!won)refresh()});
 $('undo').onclick=()=>{if(hist.length){paths=JSON.parse(hist.pop());refresh()}};
-$('reset').onclick=()=>{if(paths.some(p=>p.length))snap();paths=L.p.map(()=>[]);refresh()};
-$('hint').onclick=()=>{const i=L.p.findIndex((p,j)=>JSON.stringify(route(j))!==JSON.stringify(p));if(i<0||won)return;snap();const s=L.p[i];paths=paths.map((q,j)=>{if(j===i)return[...s];const x=q.findIndex(c=>s.includes(c));return x<0?q:q.slice(0,x)});plop();refresh()};
+$('reset').onclick=()=>{if(won){load(lv);return}if(paths.some(p=>p.length))snap();paths=L.p.map(()=>[]);refresh()};
+$('hint').onclick=()=>{const i=L.p.findIndex((p,j)=>JSON.stringify(route(j))!==JSON.stringify(p));if(i<0||won)return;hinted=run=true;snap();const s=L.p[i];paths=paths.map((q,j)=>{if(j===i)return[...s];const x=q.findIndex(c=>s.includes(c));return x<0?q:q.slice(0,x)});plop();refresh()};
 $('next').onclick=()=>load(lv+1);
 const sndTxt=()=>{$('snd').textContent=$('goSnd').textContent=sound?'Ses açık':'Ses kapalı';$('snd').setAttribute('aria-pressed',sound)};
 $('snd').onclick=()=>{sound=!sound;sndTxt();save();plop()};
@@ -169,7 +175,7 @@ $('snd').onclick=()=>{sound=!sound;sndTxt();save();plop()};
 function home(on){$('home').hidden=!on;$('app').inert=on;if(!on){size();wake()}}
 $('goPlay').onclick=()=>{if(done[lv]){const i=LEVELS.findIndex((_,j)=>!done[j]);if(i>=0)load(i)}home(false);quack()};
 $('goLv').onclick=()=>{home(false);$('lv').click()};$('goSnd').onclick=()=>$('snd').click();$('toHome').onclick=()=>{$('pick').hidden=true;home(true)};
-$('lv').onclick=()=>{$('grid').innerHTML=LEVELS.map((_,i)=>`<button data-i="${i}" aria-label="Bölüm ${i+1}${done[i]?', bitti':''}" class="${done[i]?'ok':''} ${i===lv?'cur':''}">${i+1}</button>`).join('');$('pick').hidden=false};
+$('lv').onclick=()=>{$('grid').innerHTML=LEVELS.map((_,i)=>`<button data-i="${i}" aria-label="Bölüm ${i+1}${done[i]?', bitti':''}" class="${done[i]?'ok':''} ${i===lv?'cur':''}">${i+1}<small>${done[i]?starRow(+done[i]):''}</small></button>`).join('');$('pick').hidden=false};
 $('grid').onclick=e=>{const b=e.target.closest('button');if(b)load(+b.dataset.i)};
 $('close').onclick=()=>$('pick').hidden=true;
 
@@ -205,7 +211,7 @@ function draw(){const n=L.n,wet=new Set(paths.flat());L.p.forEach((_,i)=>ends(i)
  L.p.forEach((p,i)=>{const r=full(i)?route(i):p,k=Math.min(pos[i],r.length-1),a=Math.floor(k),b=Math.min(a+1,r.length-1),f=k-a;const[x1,y1]=xy(r[a]),[x2,y2]=xy(r[b]);let fl=x2<x1;if(a===b||x1===x2)fl=x1>S/2;duck(i,x1+(x2-x1)*f,y1+(y2-y1)*f,fl,still?0:time*3+i)})}
 function frame(t){raf=0;const d=Math.min(.05,(t-last)/1000||0);last=t;time+=d;let mv=false;if(won&&go<1){go=still?1:Math.min(1,go+d/2.6);mv=true;if(go===1)arrive()}const q=go*go*(3-2*go);L.p.forEach((_,i)=>pos[i]=won?q*(paths[i].length-1):0);draw();if(!still||mv)wake()}
 // Bütün ördekler aynı anda havuza varınca
-function arrive(){$('msg').textContent='Bütün ördekler havuzunda, bahçe yemyeşil!';$('next').hidden=false;cheer()}
+function arrive(){const k=+$('st').dataset.k,G=mmss(GOAL[L.n]);$('st').hidden=false;$('st').setAttribute('aria-label',[1,2,4].filter(v=>k&v).length+' yıldız');$('msg').textContent=k===7?`Harika! ${mmss(el)} sürede, ipucu almadan.`:!(k&4)&&!(k&2)?`Bitti! ${G} altında ve ipucusuz dene.`:k&4?'Bitti! İpucu almazsan bir yıldız daha var.':`Bitti! Süre ${mmss(el)}. ${G} altında bir yıldız daha var.`;$('next').hidden=false;cheer()}
 function wake(){if(!raf&&$('home').hidden)raf=requestAnimationFrame(frame)}
 function size(){const w=cv.clientWidth,r=Math.min(2,devicePixelRatio||1);if(!w)return;S=w;cell=S/L.n;cv.width=cv.height=Math.round(w*r);g.setTransform(cv.width/w,0,0,cv.width/w,0,0);wake()}
 function boot(d){d=d||{};sndTxt();const ok=d.paths&&LEVELS[d.lv]&&d.paths.length===LEVELS[d.lv].p.length;load(ok?d.lv:lv,ok?d.paths:null);const ro=new ResizeObserver(size);ro.observe(cv);home(!ok||d.home===true)}
