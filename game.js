@@ -59,7 +59,7 @@ function validPaths(value){
  }return true
 }
 function load(i,keep){
- lv=(Number.isInteger(i)?i:0)%LEVELS.length;lv=(lv+LEVELS.length)%LEVELS.length;L=LEVELS[lv];dotsKey='';clockKey='';pointerRect=null;last=0;
+ lv=(Number.isInteger(i)?i:0)%LEVELS.length;lv=(lv+LEVELS.length)%LEVELS.length;L=LEVELS[lv];dotsKey='';clockKey='';pointerRect=null;dragWater=null;last=0;
  const restored=keep&&validPaths(keep.paths);
  paths=restored?keep.paths.map(p=>[...p]):L.p.map(()=>[]);
  pos=L.p.map(()=>0);go=0;fl=L.p.map(()=>0);hist=[];el=restored&&Number.isFinite(keep.el)?Math.max(0,keep.el):0;
@@ -88,22 +88,34 @@ function refresh(){const tot=L.n*L.n-L.r.length,wet=new Set(paths.filter((_,i)=>
  else{if(won){won=false;go=0;$('end').hidden=true}if(k===L.p.length)m=`Az kaldı! ${tot-wet} kare hâlâ kuru. Yolları dolaştır.`;else if(k)m=`Güzel! ${L.p.length-k} ördek daha yol bekliyor.`}
  setText($('msg'),m);setDisabled($('undo'),!hist.length||won);setDisabled($('hint'),won);dirty=true;wake()}
 const snap=()=>{hist.push(JSON.stringify(paths));if(hist.length>60)hist.shift()};
+let dragWater=null;
+// Preserve water progress for untouched routes, and restore earlier fill on a cancelled edit.
+function restorePaths(snapshot,water=null){
+ const before=paths,fill=fl;paths=JSON.parse(snapshot);
+ fl=paths.map((p,i)=>!full(i)?0:JSON.stringify(p)===JSON.stringify(before[i])?fill[i]:(water?.[i]??0))
+}
 
-function start(c){if(won||!Number.isInteger(c))return false;const e=endOf(c),o=paths.findIndex(p=>p.includes(c));if(e<0&&o<0)return false;snap();dragMoved=false;
+function start(c){if(won||!Number.isInteger(c))return false;const e=endOf(c),o=paths.findIndex(p=>p.includes(c));if(e<0&&o<0)return false;snap();dragMoved=false;dragWater=[...fl];
  if(e>=0){drag=e;paths[e]=[c]}else{drag=o;paths[o]=paths[o].slice(0,paths[o].indexOf(c)+1)}selectedSince=time;plop();refresh();return true}
-function step(c){if(drag<0||won||!Number.isInteger(c)||c<0||c>=L.n*L.n)return false;const i=drag,p=paths[i],h=p[p.length-1];if(c===h)return true;if(!near(c,h))return false;
+function step(c){if(drag<0||won||!Number.isInteger(c)||c<0||c>=L.n*L.n)return false;const i=drag,p=paths[i],h=p[p.length-1];if(c===h)return true;
+ // Once the matching endpoint has been reached, this gesture is committed.
+ // The next gesture can intentionally edit it, but trailing pointer jitter cannot.
+ if(full(i)||!near(c,h))return false;
  const k=p.indexOf(c);if(k>=0){dragMoved=run=true;paths[i]=p.slice(0,k+1);refresh();return true}
- if(full(i)||L.r.includes(c))return false;const e=endOf(c);if(e>=0&&e!==i)return false;
+ if(L.r.includes(c))return false;const e=endOf(c);if(e>=0&&e!==i)return false;
  paths.forEach((q,j)=>{const x=q.indexOf(c);if(j!==i&&x>=0){paths[j]=q.slice(0,x);fl[j]=0}});
- dragMoved=run=true;p.push(c);plop();if(full(i)){tone(523,784,.2,'triangle');for(let k=0;k<6;k++)tone(340-k*18,190,.11,'sine',.05,.08+k*.09)}refresh();return true}
+ dragMoved=run=true;p.push(c);plop();const connected=full(i);if(connected){tone(523,784,.2,'triangle');for(let k=0;k<6;k++)tone(340-k*18,190,.11,'sine',.05,.08+k*.09)}refresh();if(connected&&!won)save();return true}
 let pointerRect=null;
 const at=(e,r=pointerRect||cv.getBoundingClientRect())=>{const n=L.n,x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;if(!Number.isFinite(x)||!Number.isFinite(y)||x<0||x>=1||y<0||y>=1)return null;return Math.floor(y*n)*n+Math.floor(x*n)};
-function moveTo(t){if(drag<0||t===null||won)return;const n=L.n;for(let z=0;z<n*n&&!won;z++){const p=paths[drag],h=p[p.length-1];if(h===t)return;const dx=t%n-h%n,dy=(t/n|0)-(h/n|0),a=dx&&h+Math.sign(dx),b=dy&&h+Math.sign(dy)*n;
+function moveTo(t){if(drag<0||t===null||won||full(drag))return;const n=L.n;for(let z=0;z<n*n&&!won&&!full(drag);z++){const p=paths[drag],h=p[p.length-1];if(h===t)return;const dx=t%n-h%n,dy=(t/n|0)-(h/n|0),a=dx&&h+Math.sign(dx),b=dy&&h+Math.sign(dy)*n;
  const o=Math.abs(dx)>=Math.abs(dy)?[dx?a:-1,dy?b:-1]:[dy?b:-1,dx?a:-1];if(!o.some(c=>c>=0&&step(c)))return}}
 function finishDrag(commit=true){
  if(drag<0){pointer=null;pointerRect=null;return}
- if(!won&&(!commit||!dragMoved||hist[hist.length-1]===JSON.stringify(paths))&&hist.length){paths=JSON.parse(hist.pop());fl=L.p.map(()=>0)}
- drag=-1;pointer=null;pointerRect=null;dragMoved=false;refresh();save()
+ const connected=dragMoved&&full(drag);
+ // iOS/Safari may report pointercancel or lost capture after the endpoint
+ // was already reached. A valid completed route must survive that event.
+ if(!won&&!connected&&(!commit||!dragMoved||hist[hist.length-1]===JSON.stringify(paths))&&hist.length){restorePaths(hist.pop(),dragWater)}
+ dragWater=null;drag=-1;pointer=null;pointerRect=null;dragMoved=false;refresh();save()
 }
 cv.addEventListener('pointerdown',e=>{
  if(pointer!==null||won||e.button!==0&&e.pointerType==='mouse')return;
@@ -112,18 +124,18 @@ cv.addEventListener('pointerdown',e=>{
  pointerRect=rect;e.preventDefault();touched=time;pointer=e.pointerId;try{cv.setPointerCapture(pointer)}catch(x){}
 });
 cv.addEventListener('pointermove',e=>{
- if(e.pointerId!==pointer||drag<0||won)return;
+ if(e.pointerId!==pointer||drag<0||won||full(drag))return;
  const rect=pointerRect||(pointerRect=cv.getBoundingClientRect()),events=e.getCoalescedEvents?.()||[];
  let prev=-1;
  // Some browsers don't include the dispatched event in coalesced samples.
- for(const q of [...events,e]){const c=at(q,rect);if(c===null){prev=-1;continue}if(c!==prev){moveTo(c);prev=c}}
+ for(const q of [...events,e]){if(won||full(drag))break;const c=at(q,rect);if(c===null){prev=-1;continue}if(c!==prev){moveTo(c);prev=c}}
 });
 cv.addEventListener('pointerup',e=>{if(e.pointerId!==pointer)return;moveTo(at(e));finishDrag(true)});
 for(const t of ['pointercancel','lostpointercapture'])cv.addEventListener(t,e=>{if(e.pointerId===pointer)finishDrag(false)});
 // Invalidate screen coordinates if the viewport changes without changing canvas size.
 window.addEventListener('scroll',()=>{pointerRect=null},{passive:true});
 window.addEventListener('resize',()=>{pointerRect=null},{passive:true});
-$('undo').onclick=()=>{if(drag>=0||won)return;if(hist.length){paths=JSON.parse(hist.pop());fl=L.p.map(()=>0);refresh();save()}};
+$('undo').onclick=()=>{if(drag>=0||won)return;if(hist.length){restorePaths(hist.pop());refresh();save()}};
 $('reset').onclick=()=>{load(lv)};
 $('hint').onclick=()=>{if(drag>=0||won)return;const i=L.p.findIndex((p,j)=>JSON.stringify(route(j))!==JSON.stringify(p));if(i<0)return;hinted=run=true;snap();const s=L.p[i];paths=paths.map((q,j)=>{if(j===i){fl[i]=0;return[...s]}const x=q.findIndex(c=>s.includes(c));if(x<0)return q;fl[j]=0;return q.slice(0,x)});plop();refresh();save()};
 $('next').onclick=()=>{if(won)load(lv+1)};

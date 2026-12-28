@@ -155,3 +155,44 @@ test('idle rendering skips unnecessary high-refresh frames but input draws immed
  g.api.start(10);g.api.step(9);g.api.frame(142);assert.equal(g.perf.screenPaints,base+1);
  g.api.frame(151);assert.equal(g.perf.screenPaints,base+2);
 });
+
+test('reaching the pool locks the completed route against trailing pointer samples and release jitter',()=>{
+ const g=game({},false);g.api.home(false);
+ g.pointer('pointerdown',10);
+ // The finger reaches the pool, then jitters back one cell in the same event.
+ g.pointer('pointermove',5,1,[9,5,1]);
+ assert.deepEqual(g.state().paths[0],[10,9,5,1]);assert(g.api.full(0));
+ g.api.frame(100);g.api.frame(150);
+ assert(g.state().fl[0]>0);
+ g.pointer('pointerup',5);
+ assert.deepEqual(g.state().paths[0],[10,9,5,1]);assert(g.api.full(0));
+ assert(g.state().fl[0]>0);
+ g.click('undo');assert.deepEqual(g.state().paths[0],[]);
+});
+test('completed routes survive pointercancel, lost capture and a reload before finger release',()=>{
+ for(const event of ['pointercancel','lostpointercapture']){
+  const g=game({},false);g.api.home(false);
+  g.pointer('pointerdown',10);g.pointer('pointermove',1,1,[9,5]);
+  assert(g.api.full(0));
+  // A completed path must be saved as soon as its water can start.
+  const draft=JSON.parse(g.storage['ordek-yolu']);
+  assert.deepEqual(game(draft).state().paths[0],[10,9,5,1]);
+  g.api.frame(100);g.api.frame(150);assert(g.state().fl[0]>0);
+  g.pointer(event,5);
+  assert(g.api.full(0));assert(g.state().fl[0]>0);assert.equal(g.state().pointer,null);
+  // A deliberate new gesture can still edit a connected path.
+  g.pointer('pointerdown',10);g.pointer('pointermove',9);g.pointer('pointerup',9);
+  assert.deepEqual(g.state().paths[0],[10,9]);
+ }
+});
+
+test('cancelling an unrelated gesture does not restart another duck water flow',()=>{
+ const g=game({},false);g.api.home(false);
+ g.pointer('pointerdown',10);g.pointer('pointermove',1,1,[9,5]);g.pointer('pointerup',1);
+ g.api.frame(100);g.api.frame(150);const water=g.state().fl[0];assert(water>0);
+ g.pointer('pointerdown',6);g.pointer('pointermove',7);g.pointer('pointercancel',7);
+ assert(g.api.full(0));assert.equal(g.state().fl[0],water);
+ // Merely tapping an already connected duck must also preserve its water.
+ g.pointer('pointerdown',10);g.pointer('pointerup',10);
+ assert(g.api.full(0));assert.equal(g.state().fl[0],water);
+});
