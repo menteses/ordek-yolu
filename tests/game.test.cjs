@@ -36,9 +36,12 @@ test('every campaign board completes by direct path drawing and render their res
   g.api.frame(100);assert.equal(g.node('end').hidden,false);g.api.draw();
  }
 });
-test('hint solves every board, counts as hinted, and earns no hint-free star',()=>{
+test('each board gives one hint, the same colour after restart, and only one star',()=>{
  const g=game();g.api.home(false);
- for(let i=0;i<140;i++){g.api.load(i);for(const _ of g.api.levels[i].p)g.click('hint');assert(g.state().won);assert(g.state().hinted);assert.equal(g.state().done[i]&2,0)}
+ for(let i=0;i<140;i++){g.api.load(i);g.click('hint');const first=JSON.stringify(g.state().paths);assert(g.state().hinted);assert(!g.state().won);
+  g.click('hint');assert.equal(JSON.stringify(g.state().paths),first);g.click('reset');g.click('hint');assert.equal(JSON.stringify(g.state().paths),first)}
+ g.api.load(0);g.click('hint');g.api.levels[0].p.forEach((s,i)=>{if(!g.api.full(i)){g.api.start(s[0]);for(const c of s.slice(1))g.api.moveTo(c);g.api.finishDrag(true)}});
+ assert(g.state().won);assert.equal(g.state().done[0],1);
 });
 test('pointer ownership: ignores another finger; tap preserves path; cancellation restores it',()=>{
  const g=game();g.api.home(false);

@@ -73,7 +73,7 @@ footer button{min-height:56px;display:grid;place-content:center;justify-items:ce
 #set button{display:block;width:100%;margin-bottom:10px;min-height:54px}
 #set [aria-pressed=false]{background:#dfe8da;color:#5d7268}
 #sWipe{margin-block:14px;color:#9c3b22}
-#home{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;text-align:center;overflow:auto;isolation:isolate;background:#17594f url(pond-cover.webp?v=4) center/cover no-repeat}
+#home{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;text-align:center;overflow:auto;isolation:isolate;background:#17594f url(pond-cover.webp?v=5) center/cover no-repeat}
 #home::before{content:'';position:fixed;inset:0;z-index:-1;background:linear-gradient(180deg,#e5f0db99 0%,#d4e8d429 29%,transparent 48%,#12413900 58%,#0d3437e0 100%)}
 #home h2{margin-top:max(6dvh,30px);font-size:clamp(46px,13vw,76px);font-weight:800;line-height:.95;letter-spacing:-2.400px;color:#15594a;text-shadow:0 2px 0 #fff9}
 #home .subtitle{margin-top:8px;font-weight:700;font-size:14px;letter-spacing:.12em;text-transform:uppercase;color:#245b4b;text-shadow:0 1px 0 #fff9}

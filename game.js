@@ -5,14 +5,14 @@ const $=i=>document.getElementById(i),cv=$('c'),screen=cv.getContext('2d'),TAU=M
 const COL=['#ffbb0a','#e4231a','#1f6fe0','#ee45a2','#f4f3ee','#8a30dc','#3a3c42'];
 const SHAPES=['●','▲','■','♥','★','◆','✦'];
 const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
-let lv=0,done=[],sound=true,music=true,vib=true,lang='',day={stars:{},streak:0,last:''},dayKey=null,world=0,L,paths,pos,hist=[],drag=-1,dragMoved=false,pointer=null,won=false,go=0,fl=[],S=0,cell=0,raf=0,last=0,time=0,ac,el=0,run=false,hinted=false,best=[],savedDraft=null;
+let lv=0,done=[],sound=true,music=true,vib=true,lang='',day={stars:{},streak:0,last:''},dayKey=null,world=0,L,paths,pos,hist=[],drag=-1,dragMoved=false,pointer=null,won=false,go=0,fl=[],S=0,cell=0,raf=0,last=0,time=0,ac,el=0,run=false,hinted=false,best=[],given={},savedDraft=null;
 // Yıldız bitleri: 1 bitirme, 2 ipucusuz, 4 hedef süre. Hedef, tahtanın boyuna göre.
 const GOAL={4:10,5:20,6:35,7:60},mmss=t=>`${Math.floor(t/60)}:${String(Math.floor(t)%60).padStart(2,'0')}`;
 const STAR=`<svg viewBox="0 0 24 24" class="CL"><path d="M12 1.500l3.200 6.700 7.300 1-5.300 5.100 1.300 7.300-6.500-3.500-6.500 3.500 1.300-7.300-5.300-5.100 7.300-1z" fill="#ffc21a" stroke="#b8700a" stroke-width="1.300" stroke-linejoin="round"/></svg>`,starRow=k=>[1,2,4].map(v=>v&k?1:0).sort((a,b)=>b-a).map(v=>STAR.replace('CL',v?'':'no')).join('');
-try{const d=JSON.parse(localStorage.getItem('ordek-yolu')||'{}');lv=Number.isInteger(d.lv)&&LEVELS[d.lv]?d.lv:0;music=d.music!==false;vib=d.vib!==false;lang=TEXT[d.lang]?d.lang:'';if(d.day&&typeof d.day==='object')day={stars:d.day.stars||{},streak:d.day.streak|0,last:d.day.last||''};done=Array.isArray(d.done)?d.done:[];best=Array.isArray(d.best)?d.best:[];sound=d.sound!==false;savedDraft=d.draft||null}catch(e){}
+try{const d=JSON.parse(localStorage.getItem('ordek-yolu')||'{}');lv=Number.isInteger(d.lv)&&LEVELS[d.lv]?d.lv:0;music=d.music!==false;vib=d.vib!==false;lang=TEXT[d.lang]?d.lang:'';if(d.day&&typeof d.day==='object')day={stars:d.day.stars||{},streak:d.day.streak|0,last:d.day.last||''};done=Array.isArray(d.done)?d.done:[];best=Array.isArray(d.best)?d.best:[];if(d.given&&typeof d.given==='object')given=d.given;sound=d.sound!==false;savedDraft=d.draft||null}catch(e){}
 if(!lang)lang=typeof navigator!=='undefined'&&navigator.language&&!/^tr/i.test(navigator.language)?'en':'tr';
 let T=TEXT[lang];
-const save=()=>{try{localStorage.setItem('ordek-yolu',JSON.stringify({lv,done,sound,music,vib,lang,best,day,draft:!won&&paths?{lv,paths,el,hinted,run,day:dayKey}:null}))}catch(e){}};
+const save=()=>{try{localStorage.setItem('ordek-yolu',JSON.stringify({lv,done,sound,music,vib,lang,best,given,day,draft:!won&&paths?{lv,paths,el,hinted,run,day:dayKey}:null}))}catch(e){}};
 // Günlük bulmaca: tarih yerel saate göre, herkese aynı gün aynı tahta.
 const keyOf=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const today=()=>keyOf(new Date()),yesterday=k=>{const[y,m,d]=k.split('-').map(Number);return keyOf(new Date(y,m-1,d-1))};
@@ -74,9 +74,14 @@ function refresh(){const tot=L.n*L.n-L.r.length,wet=new Set(paths.filter((_,i)=>
  if(dotsKey!==signature){dotsKey=signature;
  $('dots').innerHTML=L.p.map((_,i)=>`<i class="${full(i)?'ok':''}${drag===i&&!won?' selected':''}" style="--c:${COL[i]}"><span>${SHAPES[i]}</span>${full(i)?'<b>✓</b>':''}</i>`).join('')}
  let m=T.start;
- if(k===L.p.length&&wet===tot){m=T.won;if(!won){won=true;go=0;run=false;syncClock();const got=1|(hinted?0:2)|(el<=GOAL[L.n]?4:0);record(got);save();$('end').dataset.k=got;quack();FX.buzz([30,40,60])}}
+ if(k===L.p.length&&wet===tot){m=T.won;if(!won){won=true;go=0;run=false;syncClock();const got=hinted?1:1|2|(el<=GOAL[L.n]?4:0);record(got);save();$('end').dataset.k=got;quack();FX.buzz([30,40,60])}}
  else{if(won){won=false;go=0;$('end').hidden=true}if(k===L.p.length)m=T.dry(tot-wet);else if(k)m=T.more(L.p.length-k)}
- setText($('msg'),m);setDisabled($('undo'),!hist.length||won);setDisabled($('hint'),won);dirty=true;wake()}
+ setText($('msg'),m);setDisabled($('undo'),!hist.length||won);hintButton();dirty=true;wake()}
+// Her bölümde tek ipucu: verilen renk saklanır, baştan başlayınca yine aynı renk gösterilir.
+const hintKey=()=>dayKey?'d'+dayKey:String(lv);
+const hintIndex=()=>Number.isInteger(given[hintKey()])&&L.p[given[hintKey()]]?given[hintKey()]:-1;
+const solved=j=>JSON.stringify(route(j))===JSON.stringify(L.p[j]);
+function hintButton(){const i=hintIndex();setText($('tHint'),i<0?T.hint+' · 1':T.hintAgain);setDisabled($('hint'),won||(i>=0&&solved(i)))}
 function record(got){
  if(!dayKey){done[lv]=(+done[lv]||0)|got;if(!hinted&&(!Number.isFinite(best[lv])||el<best[lv]))best[lv]=Math.round(el*10)/10;return}
  day.stars[dayKey]=(day.stars[dayKey]|0)|got;
@@ -134,14 +139,14 @@ window.addEventListener('scroll',()=>{pointerRect=null},{passive:true});
 window.addEventListener('resize',()=>{pointerRect=null},{passive:true});
 $('undo').onclick=()=>{if(drag>=0||won)return;if(hist.length){restorePaths(hist.pop());refresh();save()}};
 $('reset').onclick=()=>{again()};
-$('hint').onclick=()=>{if(drag>=0||won)return;const i=L.p.findIndex((p,j)=>JSON.stringify(route(j))!==JSON.stringify(p));if(i<0)return;hinted=run=true;snap();const s=L.p[i];paths=paths.map((q,j)=>{if(j===i){fl[i]=0;return[...s]}const x=q.findIndex(c=>s.includes(c));if(x<0)return q;fl[j]=0;return q.slice(0,x)});plop();refresh();save()};
+$('hint').onclick=()=>{if(drag>=0||won)return;let i=hintIndex();if(i<0)i=L.p.findIndex((p,j)=>!solved(j));if(i<0||solved(i))return;given[hintKey()]=i;hinted=run=true;snap();const s=L.p[i];paths=paths.map((q,j)=>{if(j===i){fl[i]=0;return[...s]}const x=q.findIndex(c=>s.includes(c));if(x<0)return q;fl[j]=0;return q.slice(0,x)});plop();refresh();setText($('msg'),T.oneHint);save()};
 $('next').onclick=()=>{if(!won)return;if(dayKey){$('end').hidden=true;syncModal();home(true)}else load(lv+1)};
 // Dil ve sabit metinler
 function applyText(){
  T=TEXT[lang];const set=(id,v)=>setText($(id),v);
  if(document.documentElement)document.documentElement.lang=lang;
  set('subtitle',T.subtitle);set('goPlay',T.play);set('goLv',T.levels);set('goSet',T.settings);set('lv',T.levels);
- set('tUndo',T.undo);set('tHint',T.hint);set('tReset',T.reset);set('cRe',T.replay);set('cMap',T.levels);set('cShare',T.share);
+ set('tUndo',T.undo);set('tReset',T.reset);set('cRe',T.replay);set('cMap',T.levels);set('cShare',T.share);
  set('pickTitle',T.pick);set('close',T.back);set('toHome',T.home);set('setTitle',T.settings);set('setClose',T.close);
  $('gear').setAttribute('aria-label',T.settings);
  for(const[id,label,v]of[['sSound',T.sound,sound],['sMusic',T.music,music],['sVib',T.vib,vib]]){set(id,`${label}: ${v?T.on:T.off}`);$(id).setAttribute('aria-pressed',String(v))}
@@ -182,7 +187,7 @@ $('sSound').onclick=()=>{sound=!sound;flip()};
 $('sMusic').onclick=()=>{music=!music;flip();FX.unlock()};
 $('sVib').onclick=()=>{vib=!vib;flip();FX.buzz(40)};
 $('sLang').onclick=()=>{lang=lang==='tr'?'en':'tr';applyText();dotsKey=clockKey='';refresh();if(won&&!$('end').hidden)fillCard();save()};
-$('sWipe').onclick=()=>{if(!wiping){wiping=true;setText($('sWipe'),T.sure);return}wiping=false;done=[];best=[];day={stars:{},streak:0,last:''};lv=0;load(0);setText($('sWipe'),T.wiped);$('set').hidden=false;syncModal();homeInfo();save()};
+$('sWipe').onclick=()=>{if(!wiping){wiping=true;setText($('sWipe'),T.sure);return}wiping=false;done=[];best=[];given={};day={stars:{},streak:0,last:''};lv=0;load(0);setText($('sWipe'),T.wiped);$('set').hidden=false;syncModal();homeInfo();save()};
 $('cRe').onclick=()=>again();$('cMap').onclick=openPick;
 $('cShare').onclick=()=>{
  const k=+$('end').dataset.k,stars='⭐'.repeat([1,2,4].filter(v=>k&v).length),text=dayKey?T.shareText(shortDay(dayKey),stars,mmss(el)):`Duckstream · ${T.level(lv+1,LEVELS.length)}\n${stars} ${mmss(el)}`;
