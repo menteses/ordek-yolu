@@ -294,3 +294,20 @@ test('voice help uses the correct recorded replay, not a device speech synthesiz
  g.click('gear');g.click('sLang');g.click('setClose');g.click('speakHelp');assert.equal(g.spoken.at(-1),'assets/voice/en-more.mp3');
  g.document.hidden=true;g.events.visibilitychange();const before=g.spoken.length;g.click('speakHelp');assert.equal(g.spoken.length,before);
 });
+
+test('quack uses alternating short samples, suppresses rapid repeats, and stops when muted or hidden',async()=>{
+ const loads=[],played=[];let now=0,stops=0;
+ const document={hidden:false};
+ class AudioContext{constructor(){this.state='running';this.destination={}} decodeAudioData(b){return Promise.resolve(b)} createGain(){return {gain:{value:0},connect(){return this}}} createBufferSource(){return {connect(g){this.gain=g;return g},start(){played.push([this.buffer.id,this.gain.gain.value])},stop(){stops++}}}}
+ const sandbox={window:{AudioContext},document,performance:{now:()=>now},fetch:async src=>{loads.push(src);return{ok:true,arrayBuffer:async()=>({id:src,slice(){return this}})}},setInterval(){}};
+ vm.createContext(sandbox);vm.runInContext(fs.readFileSync(path.join(__dirname,'../fx.js'),'utf8'),sandbox);
+ const fx=sandbox.FX,flush=()=>new Promise(r=>setImmediate(r));
+ assert.equal(loads.length,4);
+ fx.quack();await flush();assert.equal(played[0][0],'assets/sfx/quack-1.mp3');
+ now=100;fx.quack();await flush();assert.equal(played.length,1);
+ now=300;fx.quack();await flush();assert.equal(played[1][0],'assets/sfx/quack-2.mp3');assert(stops>0);
+ now=600;fx.quack();await flush();assert.equal(played[2][0],'assets/sfx/quack-3.mp3');
+ fx.quack(true);await flush();assert.equal(played[3][0],'assets/sfx/quack-win.mp3');
+ fx.on.sound=false;now=1000;fx.quack();await flush();assert.equal(played.length,4);
+ fx.on.sound=true;document.hidden=true;fx.quack();await flush();assert.equal(played.length,4);
+});

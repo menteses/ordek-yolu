@@ -1,4 +1,4 @@
-// Ses, müzik, titreşim ve konfeti. Dosya yok: her şey WebAudio ve canvas ile üretilir.
+// Ses, müzik, titreşim ve konfeti. Vaklamalar kısa kayıtlar; diğer efektler WebAudio.
 var FX=(()=>{
  const on={sound:true,music:true,vib:true};let ac=null,resuming=null,next=0,beat=0;
  function audio(){
@@ -8,6 +8,25 @@ var FX=(()=>{
  }
  function voice(f,to,d,type,v,t){const o=ac.createOscillator(),a=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(to,t+d);a.gain.setValueAtTime(.001,t);a.gain.linearRampToValueAtTime(v,t+.008);a.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(a).connect(ac.destination);o.start(t);o.stop(t+d+.02)}
  function tone(f,to,d,type='sine',v=.12,w=0){if(!on.sound)return;try{audio();voice(f,to,d,type,v,ac.currentTime+w)}catch(e){}}
+ // Küçük doğal ördek kayıtlarını önceden indir ve ilk etkileşimde açılan ses motorunda çal.
+ const quackFiles=['quack-1','quack-2','quack-3','quack-win'].map(n=>'assets/sfx/'+n+'.mp3');
+ const samples=quackFiles.map(src=>typeof fetch==='function'?fetch(src).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null):Promise.resolve(null));
+ const decoded=new Map();let nextQuack=0,quackAt=-Infinity,quackTicket=0,activeQuack=null;
+ function stopQuack(){quackTicket++;if(activeQuack){try{activeQuack.stop()}catch(e){}activeQuack=null}}
+ function quack(win=false){
+  if(!on.sound||document.hidden)return;
+  const now=performance.now();if(!win&&now-quackAt<220)return;quackAt=now;
+  const i=win?3:nextQuack++%3;
+  let ctx;try{ctx=audio()}catch(e){return}
+  stopQuack();const ticket=quackTicket;
+  if(!decoded.has(i))decoded.set(i,samples[i].then(b=>b?ctx.decodeAudioData(b.slice(0)):null).catch(()=>null));
+  decoded.get(i).then(b=>{
+   if(!b||ticket!==quackTicket||!on.sound||document.hidden||performance.now()-now>650||ctx.state!=='running')return;
+   const source=ctx.createBufferSource(),gain=ctx.createGain();
+   source.buffer=b;gain.gain.value=win?.48:.42;source.connect(gain).connect(ctx.destination);
+   activeQuack=source;source.onended=()=>{if(activeQuack===source)activeQuack=null};source.start()
+  }).catch(()=>{})
+ }
  const buzz=p=>{if(on.vib&&typeof navigator!=='undefined'&&navigator.vibrate)try{navigator.vibrate(p)}catch(e){}};
  // Sakin bir marimba döngüsü (pentatonik), yalnızca ilk dokunuştan sonra çalar.
  const TUNE=[[0,4,7,9,12,9,7,4],[-3,0,4,7,9,7,4,0],[-7,-3,0,4,5,4,0,-3],[-5,-1,2,7,9,7,2,-1]];
@@ -34,6 +53,6 @@ var FX=(()=>{
    if(bits.length)raf=requestAnimationFrame(step);else cv.remove()};
   raf=requestAnimationFrame(step)
  }
- function clear(){bits=[];if(cv){cancelAnimationFrame(raf);cv.remove()}}
- return {on,tone,buzz,confetti,clear,unlock}
+ function clear(){stopQuack();bits=[];if(cv){cancelAnimationFrame(raf);cv.remove()}}
+ return {on,tone,quack,stopQuack,buzz,confetti,clear,unlock}
 })();

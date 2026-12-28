@@ -56,7 +56,7 @@ const route=i=>paths[i][0]===ends(i)[0]?paths[i]:[...paths[i]].reverse();
 let lastPlop=-Infinity;
 const tone=FX.tone;
 const plop=()=>{const t=performance.now();if(t-lastPlop<42)return;lastPlop=t;tone(260+Math.random()*80,520,.07)};
-const quack=()=>{tone(520,300,.12,'sawtooth',.05);tone(480,260,.14,'sawtooth',.05,.15)};
+const quack=FX.quack;
 const cheer=()=>[523,659,784,1047,1319].forEach((f,i)=>tone(f,f,.3,'triangle',.11,.1+i*.1));
 
 // Validate resumed paths before accepting any local or hot-reload state.
@@ -103,7 +103,7 @@ function refresh(){const tot=L.n*L.n-L.r.length,covered=new Set(paths.filter((_,
  if(dotsKey!==signature){dotsKey=signature;
  $('dots').innerHTML=L.p.map((_,i)=>`<i class="${full(i)?'ok':''}${drag===i&&!won?' selected':''}" style="--c:${COL[i]}"><span>${SHAPES[i]}</span>${full(i)?'<b>✓</b>':''}</i>`).join('')}
  let m=T.start;
- if(k===L.p.length&&wet===tot){m=T.won;if(!won){won=true;go=0;run=false;syncClock();const got=hinted?1:1|2|(el<=GOAL[L.n]?4:0);record(got);save();$('end').dataset.k=got;quack();FX.buzz([30,40,60])}}
+ if(k===L.p.length&&wet===tot){m=T.won;if(!won){won=true;go=0;run=false;syncClock();const got=hinted?1:1|2|(el<=GOAL[L.n]?4:0);record(got);save();$('end').dataset.k=got;quack(true);FX.buzz([30,40,60])}}
  else{if(won){won=false;go=0;$('end').hidden=true}if(k===L.p.length)m=T.dry(tot-wet);else if(k)m=T.more(L.p.length-k)}
  setText($('msg'),m);setDisabled($('undo'),!hist.length||won);hintButton();dirty=true;wake()}
 // Her bölümde tek ipucu: verilen renk saklanır, baştan başlayınca yine aynı renk gösterilir.
@@ -214,7 +214,7 @@ function openSet(){if(drag>=0)finishDrag(false);stopSpeech();wiping=false;applyT
 $('gear').onclick=openSet;$('goSet').onclick=openSet;
 $('setClose').onclick=()=>{$('set').hidden=true;syncModal();syncClock();wake()};
 const flip=()=>{applyText();save();plop()};
-$('sSound').onclick=()=>{sound=!sound;if(!sound)stopSpeech();flip()};
+$('sSound').onclick=()=>{sound=!sound;if(!sound){stopSpeech();FX.stopQuack()}flip()};
 $('sMusic').onclick=()=>{music=!music;flip();FX.unlock()};
 $('sVib').onclick=()=>{vib=!vib;flip();FX.buzz(40)};
 $('sLang').onclick=()=>{lang=lang==='tr'?'en':'tr';applyText();dotsKey=clockKey='';refresh();if(won&&!$('end').hidden)fillCard();save()};
@@ -226,7 +226,7 @@ $('cShare').onclick=()=>{
  if(typeof navigator==='undefined')return;if(navigator.share)navigator.share({text}).catch(e=>{if(e?.name!=='AbortError')copy()});else copy()
 };
 document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('set').hidden)$('setClose').click();else if(!$('pick').hidden)$('close').click()});
-window.addEventListener('pagehide',()=>{syncClock();if(drag>=0)finishDrag(false);stopSpeech();save()});
+window.addEventListener('pagehide',()=>{syncClock();if(drag>=0)finishDrag(false);stopSpeech();FX.stopQuack();save()});
 // ---- çizim ----
 const xy=c=>[(c%L.n+.5)*cell,((c/L.n|0)+.5)*cell];
 const circ=(x,y,r,f)=>{g.fillStyle=f;g.beginPath();g.arc(x,y,r,0,TAU);g.fill()};
@@ -426,7 +426,7 @@ function fillCard(){
 function arrive(){fillCard();$('end').hidden=false;syncModal();syncClock();$('next').focus({preventScroll:true});cheer();if(!still)FX.confetti(COL.slice(0,L.p.length))}
 function canRender(){return !!(L&&S&&$('home').hidden&&$('pick').hidden&&$('set').hidden&&$('end').hidden&&!document.hidden)}
 function wake(){if(!raf&&canRender())raf=requestAnimationFrame(frame)}
-document.addEventListener('visibilitychange',()=>{syncClock();if(document.hidden){stopSpeech();if(drag>=0)finishDrag(false);save()}else wake()});
+document.addEventListener('visibilitychange',()=>{syncClock();if(document.hidden){stopSpeech();FX.stopQuack();if(drag>=0)finishDrag(false);save()}else wake()});
 function size(){
  const w=cv.clientWidth,r=Math.min(2,devicePixelRatio||1);if(!w)return;
  const pixels=Math.round(w*r),nextCell=w/L.n;

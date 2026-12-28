@@ -1,0 +1,39 @@
+{
+  "provider": "ElevenLabs",
+  "model": "eleven_text_to_sound_v2",
+  "trimFormat": "start seconds, duration seconds",
+  "clips": [
+    {
+      "file": "quack-1.mp3",
+      "generation": "Enl0W8igBVthSME3QPVW",
+      "trim": [
+        0,
+        0.34
+      ]
+    },
+    {
+      "file": "quack-2.mp3",
+      "generation": "uBuG9QyUIE1EXUupsMEf",
+      "trim": [
+        0.415,
+        0.41
+      ]
+    },
+    {
+      "file": "quack-3.mp3",
+      "generation": "67Y5ZSkjVDGrhbKHPUJK",
+      "trim": [
+        0.53,
+        0.32
+      ]
+    },
+    {
+      "file": "quack-win.mp3",
+      "generation": "uBuG9QyUIE1EXUupsMEf",
+      "trim": [
+        1.02,
+        0.82
+      ]
+    }
+  ]
+}
