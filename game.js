@@ -5,19 +5,21 @@ const $=i=>document.getElementById(i),cv=$('c'),screen=cv.getContext('2d'),TAU=M
 const COL=['#ffbb0a','#e4231a','#1f6fe0','#ee45a2','#f4f3ee','#8a30dc','#3a3c42'];
 const SHAPES=['●','▲','■','♥','★','◆','✦'];
 const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
-let lv=0,done=[],sound=true,music=true,vib=true,lang='',day={stars:{},streak:0,last:''},dayKey=null,world=0,L,paths,pos,hist=[],drag=-1,dragMoved=false,pointer=null,won=false,go=0,fl=[],S=0,cell=0,raf=0,last=0,time=0,ac,el=0,run=false,hinted=false,best=[],given={},savedDraft=null;
+let lv=0,done=[],sound=true,music=true,vib=true,lang='',day={stars:{},streak:0,last:''},dayKey=null,world=0,L,paths,pos,hist=[],drag=-1,dragMoved=false,pointer=null,won=false,go=0,fl=[],S=0,cell=0,raf=0,last=0,time=0,ac,el=0,run=false,hinted=false,best=[],given={},savedDraft=null,winCursor=0,winClip=null;
 // Yıldız bitleri: 1 bitirme, 2 ipucusuz, 4 hedef süre. Hedef, tahtanın boyuna göre.
 const GOAL={4:10,5:20,6:35,7:60},mmss=t=>`${Math.floor(t/60)}:${String(Math.floor(t)%60).padStart(2,'0')}`;
 const STAR=`<svg viewBox="0 0 24 24" class="CL"><path d="M12 1.500l3.200 6.700 7.300 1-5.300 5.100 1.300 7.300-6.500-3.500-6.500 3.500 1.300-7.300-5.300-5.100 7.300-1z" fill="#ffc21a" stroke="#b8700a" stroke-width="1.300" stroke-linejoin="round"/></svg>`,starRow=k=>[1,2,4].map(v=>v&k?1:0).sort((a,b)=>b-a).map(v=>STAR.replace('CL',v?'':'no')).join('');
-try{const d=JSON.parse(localStorage.getItem('ordek-yolu')||'{}');lv=Number.isInteger(d.lv)&&LEVELS[d.lv]?d.lv:0;music=d.music!==false;vib=d.vib!==false;lang=TEXT[d.lang]?d.lang:'';if(d.day&&typeof d.day==='object')day={stars:d.day.stars||{},streak:d.day.streak|0,last:d.day.last||''};done=Array.isArray(d.done)?d.done:[];best=Array.isArray(d.best)?d.best:[];if(d.given&&typeof d.given==='object')given=d.given;sound=d.sound!==false;savedDraft=d.draft||null}catch(e){}
+try{const d=JSON.parse(localStorage.getItem('ordek-yolu')||'{}');lv=Number.isInteger(d.lv)&&LEVELS[d.lv]?d.lv:0;music=d.music!==false;vib=d.vib!==false;lang=TEXT[d.lang]?d.lang:'';if(d.day&&typeof d.day==='object')day={stars:d.day.stars||{},streak:d.day.streak|0,last:d.day.last||''};done=Array.isArray(d.done)?d.done:[];best=Array.isArray(d.best)?d.best:[];if(d.given&&typeof d.given==='object')given=d.given;sound=d.sound!==false;winCursor=Number.isInteger(d.winCursor)&&d.winCursor>=0?d.winCursor%6:0;savedDraft=d.draft||null}catch(e){}
 if(!lang)lang=typeof navigator!=='undefined'&&navigator.language&&!/^tr/i.test(navigator.language)?'en':'tr';
 let T=TEXT[lang];
 // Önceden kaydedilmiş ElevenLabs rehberi. Ağ/API anahtarı veya cihazın TTS'i gerekmez.
 let guideKey='',dryCells=[],guideAudio=null;
+// Kısa övgüler, arada yalnızca ses efekti ve seyrek olarak uzun kutlama.
+const WIN_VOICES=['win-1','win-2',null,'win-1','win',null];
 const voiceAvailable=()=>typeof window.Audio==='function';
 function stopSpeech(){if(guideAudio)try{guideAudio.pause();guideAudio.currentTime=0}catch(e){}}
 function sayGuide(clip){
- if(!sound||document.hidden||!$('home').hidden||!$('set').hidden||!$('pick').hidden||(!$('end').hidden&&clip!=='win')||!voiceAvailable())return;
+ if(!sound||document.hidden||!$('home').hidden||!$('set').hidden||!$('pick').hidden||(!$('end').hidden&&!clip.startsWith('win'))||!voiceAvailable())return;
  try{
   if(!guideAudio){guideAudio=new window.Audio();guideAudio.preload='auto'}
   stopSpeech();
@@ -28,19 +30,19 @@ function sayGuide(clip){
  }catch(e){}
 }
 function guideMessage(){
- if(won)return 'win';
+ if(won)return winClip;
  if(dryCells.length)return 'dry';
  if(!paths.some(p=>p.length))return 'start';
  return 'more';
 }
 function announceGuide(force=false){
  const key=won?'win':dryCells.length?'dry:'+dryCells.join(','):'';
- if(force||(key&&key!==guideKey))sayGuide(guideMessage());
+ if(force||(key&&key!==guideKey)){const clip=guideMessage();if(clip)sayGuide(clip);else if(won)stopSpeech()}
  guideKey=key;
 }
 function enterGuide(){if((!dayKey&&lv===0&&!done[0]&&!paths.some(p=>p.length))||dryCells.length)announceGuide(true)}
 
-const save=()=>{try{localStorage.setItem('ordek-yolu',JSON.stringify({lv,done,sound,music,vib,lang,best,given,day,draft:!won&&paths?{lv,paths,el,hinted,run,day:dayKey}:null}))}catch(e){}};
+const save=()=>{try{localStorage.setItem('ordek-yolu',JSON.stringify({lv,done,sound,music,vib,lang,best,given,day,winCursor,draft:!won&&paths?{lv,paths,el,hinted,run,day:dayKey}:null}))}catch(e){}};
 // Günlük bulmaca: tarih yerel saate göre, herkese aynı gün aynı tahta.
 const keyOf=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const today=()=>keyOf(new Date()),yesterday=k=>{const[y,m,d]=k.split('-').map(Number);return keyOf(new Date(y,m-1,d-1))};
@@ -77,7 +79,7 @@ function load(i,keep){
 function loadDay(keep){dayKey=today();L=dayBoard(dayKey);begin(keep)}
 const again=()=>dayKey?loadDay():load(lv);
 function begin(keep){
- stopSpeech();guideKey='';dryCells=[];FX.clear();dotsKey='';clockKey='';pointerRect=null;dragWater=null;frontHold=-1;last=0;ripples=[];bedKey=poolKey=tokenKey='';
+ stopSpeech();guideKey='';dryCells=[];winClip=null;FX.clear();dotsKey='';clockKey='';pointerRect=null;dragWater=null;frontHold=-1;last=0;ripples=[];bedKey=poolKey=tokenKey='';
  const restored=keep&&validPaths(keep.paths);
  paths=restored?keep.paths.map(p=>[...p]):L.p.map(()=>[]);
  pos=L.p.map(()=>0);go=0;fl=L.p.map(()=>0);hist=[];el=restored&&Number.isFinite(keep.el)?Math.max(0,keep.el):0;
@@ -103,7 +105,7 @@ function refresh(){const tot=L.n*L.n-L.r.length,covered=new Set(paths.filter((_,
  if(dotsKey!==signature){dotsKey=signature;
  $('dots').innerHTML=L.p.map((_,i)=>`<i class="${full(i)?'ok':''}${drag===i&&!won?' selected':''}" style="--c:${COL[i]}"><span>${SHAPES[i]}</span>${full(i)?'<b>✓</b>':''}</i>`).join('')}
  let m=T.start;
- if(k===L.p.length&&wet===tot){m=T.won;if(!won){won=true;go=0;run=false;syncClock();const got=hinted?1:1|2|(el<=GOAL[L.n]?4:0);record(got);save();$('end').dataset.k=got;quack(true);FX.buzz([30,40,60])}}
+ if(k===L.p.length&&wet===tot){m=T.won;if(!won){won=true;winClip=WIN_VOICES[winCursor];winCursor=(winCursor+1)%WIN_VOICES.length;go=0;run=false;syncClock();const got=hinted?1:1|2|(el<=GOAL[L.n]?4:0);record(got);save();$('end').dataset.k=got;quack(true);FX.buzz([30,40,60])}}
  else{if(won){won=false;go=0;$('end').hidden=true}if(k===L.p.length)m=T.dry(tot-wet);else if(k)m=T.more(L.p.length-k)}
  setText($('msg'),m);setDisabled($('undo'),!hist.length||won);hintButton();dirty=true;wake()}
 // Her bölümde tek ipucu: verilen renk saklanır, baştan başlayınca yine aynı renk gösterilir.
@@ -218,7 +220,7 @@ $('sSound').onclick=()=>{sound=!sound;if(!sound){stopSpeech();FX.stopQuack()}fli
 $('sMusic').onclick=()=>{music=!music;flip();FX.unlock()};
 $('sVib').onclick=()=>{vib=!vib;flip();FX.buzz(40)};
 $('sLang').onclick=()=>{lang=lang==='tr'?'en':'tr';applyText();dotsKey=clockKey='';refresh();if(won&&!$('end').hidden)fillCard();save()};
-$('sWipe').onclick=()=>{if(!wiping){wiping=true;setText($('sWipe'),T.sure);return}wiping=false;done=[];best=[];given={};day={stars:{},streak:0,last:''};lv=0;load(0);setText($('sWipe'),T.wiped);$('set').hidden=false;syncModal();homeInfo();save()};
+$('sWipe').onclick=()=>{if(!wiping){wiping=true;setText($('sWipe'),T.sure);return}wiping=false;done=[];best=[];given={};winCursor=0;day={stars:{},streak:0,last:''};lv=0;load(0);setText($('sWipe'),T.wiped);$('set').hidden=false;syncModal();homeInfo();save()};
 $('cRe').onclick=()=>{again();enterGuide()};$('cMap').onclick=openPick;
 $('cShare').onclick=()=>{
  const k=+$('end').dataset.k,stars='⭐'.repeat([1,2,4].filter(v=>k&v).length),text=dayKey?T.shareText(shortDay(dayKey),stars,mmss(el)):`Duckstream · ${T.level(lv+1,LEVELS.length)}\n${stars} ${mmss(el)}`;
@@ -423,7 +425,7 @@ function fillCard(){
  setText($('next'),dayKey?T.home:fin?T.first:T.next);setText($('cShare'),T.share);setText($('msg'),T.arrived)
 }
 // Bütün ördekler aynı anda havuza varınca
-function arrive(){fillCard();$('end').hidden=false;syncModal();syncClock();$('next').focus({preventScroll:true});cheer();if(!still)FX.confetti(COL.slice(0,L.p.length))}
+function arrive(){fillCard();$('end').hidden=false;syncModal();syncClock();$('next').focus({preventScroll:true});if(!winClip||!voiceAvailable())cheer();if(!still)FX.confetti(COL.slice(0,L.p.length))}
 function canRender(){return !!(L&&S&&$('home').hidden&&$('pick').hidden&&$('set').hidden&&$('end').hidden&&!document.hidden)}
 function wake(){if(!raf&&canRender())raf=requestAnimationFrame(frame)}
 document.addEventListener('visibilitychange',()=>{syncClock();if(document.hidden){stopSpeech();FX.stopQuack();if(drag>=0)finishDrag(false);save()}else wake()});

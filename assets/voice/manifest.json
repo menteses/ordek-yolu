@@ -21,6 +21,20 @@
     "text": "Let's go! Use your finger to take each duck to the pool with the same color and shape. Remember to go through every dry square!"
   },
   {
+    "file": "assets/voice/en-win-1.mp3",
+    "generation_id": "XiyrsSMQXJooMa5TMmQb",
+    "voice_id": "pabHCu8H1xbiAPTlGaft",
+    "model": "eleven_v4",
+    "text": "You did it!"
+  },
+  {
+    "file": "assets/voice/en-win-2.mp3",
+    "generation_id": "e1KwsGIwS6tZgqalVpJg",
+    "voice_id": "pabHCu8H1xbiAPTlGaft",
+    "model": "eleven_v4",
+    "text": "Wonderful!"
+  },
+  {
     "file": "assets/voice/en-win.mp3",
     "generation_id": "bGasYfFAM12LVIG4N8F0",
     "voice_id": "pabHCu8H1xbiAPTlGaft",
@@ -47,6 +61,25 @@
     "voice_id": "YiR3ST2hNpvQuEZqRYxr",
     "model": "eleven_v4",
     "text": "Haydi, ördeği parmağınla aynı renk ve işaretli havuza götür. Bütün kuru yerlerden geçmeyi unutma!"
+  },
+  {
+    "file": "assets/voice/tr-win-1.mp3",
+    "generation_id": "acgVkDk3Ly4lbwZTxBuU",
+    "voice_id": "YiR3ST2hNpvQuEZqRYxr",
+    "model": "eleven_v4",
+    "text": "Harika!",
+    "derived_from": "assets/voice/tr-win.mp3",
+    "trim_seconds": [
+      0,
+      0.99
+    ]
+  },
+  {
+    "file": "assets/voice/tr-win-2.mp3",
+    "generation_id": "XpNbOiqhpbRgdbDNJ6pm",
+    "voice_id": "YiR3ST2hNpvQuEZqRYxr",
+    "model": "eleven_v4",
+    "text": "Çok güzel!"
   },
   {
     "file": "assets/voice/tr-win.mp3",

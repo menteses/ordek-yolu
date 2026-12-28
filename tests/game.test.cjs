@@ -279,7 +279,7 @@ test('all connected with dry cells highlights only uncovered tiles and announces
  g.pointer('pointerdown',6);g.pointer('pointerup',6);assert.equal(g.spoken.length,1);
  g.click('speakHelp');assert.equal(g.spoken.length,2);
  g.api.start(6);[2,3,7,11,15,14].forEach(c=>g.api.step(c));g.api.finishDrag();
- assert.equal(g.api.dry().length,0);assert(g.state().won);assert.equal(g.spoken.at(-1),'assets/voice/tr-win.mp3');
+ assert.equal(g.api.dry().length,0);assert(g.state().won);assert.equal(g.spoken.at(-1),'assets/voice/tr-win-1.mp3');
 });
 test('speech is optional and localized, muted users retain visual guidance',()=>{
  const g=game({lang:'en'},true,true);g.click('goPlay');assert.equal(g.spoken[0],'assets/voice/en-start.mp3');
@@ -310,4 +310,17 @@ test('quack uses alternating short samples, suppresses rapid repeats, and stops 
  fx.quack(true);await flush();assert.equal(played[3][0],'assets/sfx/quack-win.mp3');
  fx.on.sound=false;now=1000;fx.quack();await flush();assert.equal(played.length,4);
  fx.on.sound=true;document.hidden=true;fx.quack();await flush();assert.equal(played.length,4);
+});
+
+test('victory narrations cycle through short praise, quiet wins and occasional long praise without repeats',()=>{
+ const g=game({},true,true);g.api.home(false);
+ const heard=[];
+ for(let i=0;i<7;i++){
+  g.api.load(0);const before=g.spoken.length;
+  solve(g,g.api.levels[0]);assert(g.state().won);
+  heard.push(g.spoken.length>before?g.spoken.at(-1):null);
+  g.api.refresh();assert.equal(g.spoken.length,before+(heard.at(-1)?1:0));
+ }
+ assert.deepEqual(heard,['assets/voice/tr-win-1.mp3','assets/voice/tr-win-2.mp3',null,'assets/voice/tr-win-1.mp3','assets/voice/tr-win.mp3',null,'assets/voice/tr-win-1.mp3']);
+ const saved=JSON.parse(g.storage['ordek-yolu']),restored=game(saved,true,true);restored.api.home(false);restored.api.load(0);solve(restored,restored.api.levels[0]);assert.equal(restored.spoken.at(-1),'assets/voice/tr-win-2.mp3');
 });
